@@ -66,11 +66,12 @@
     background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(232,244,252,0.94));
     border: 2.5px solid #fff;
     box-shadow: 0 8px 22px rgba(20,25,50,0.24);
-    transform: translate(-50%, 160%); transition: transform 0.34s cubic-bezier(0.22, 1.35, 0.36, 1);
+    transform: translate(-50%, 240%); opacity: 0; pointer-events: none;
+    transition: transform 0.34s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.22s ease;
     display: flex; flex-direction: row; align-items: center; gap: 9px;
     -webkit-overflow-scrolling: touch;
   }
-  #side-shelf.open { transform: translate(-50%, 0); }
+  #side-shelf.open { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
   .jar-item {
     width: 52px; height: 52px; border-radius: 16px; position: relative;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
