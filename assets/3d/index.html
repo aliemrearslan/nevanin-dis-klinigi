@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pati Dişçisi 3D Simülatör</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #b8f1ee; font-family: -apple-system, BlinkMacSystemFont, "Rounded", sans-serif; touch-action: none; }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Sade Adım Başlığı + Canlı Aşama İlerleme Çubuğu */
+  #step-pill {
+    position: fixed; top: 108px; left: 50%; transform: translateX(-50%);
+    z-index: 20; display: none; flex-direction: column; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.94); border: 2.2px solid #5d78ff;
+    padding: 5px 15px 6px 15px; border-radius: 22px; font-size: 12px; font-weight: 900; color: #2d2a4a;
+    box-shadow: 0 5px 14px rgba(30,25,60,0.16); white-space: nowrap; pointer-events: none;
+  }
+  #step-prog-track {
+    width: 132px; height: 6px; border-radius: 4px; background: #e3ecf5; overflow: hidden;
+  }
+  #step-prog-fill {
+    width: 0%; height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, #5d78ff, #2ed573);
+    transition: width 0.22s ease;
+  }
+
+  /* Geçici Alt Tepki Balonu */
+  #toast {
+    position: fixed; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+    z-index: 30; max-width: 88%; pointer-events: none;
+    background: rgba(36, 30, 66, 0.88); color: #fff;
+    padding: 8px 16px; border-radius: 22px; font-size: 12px; font-weight: 800;
+    text-align: center; opacity: 0; transition: opacity 0.22s ease;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+  }
+  #toast.show { opacity: 1; }
+  #toast.oops { background: rgba(235, 59, 90, 0.94); }
+
+  /* Bekleme Salonu Üst Ayrı Kaydırma İpucu */
+  #swipe-hint {
+    position: fixed; top: calc(136px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+    z-index: 20; white-space: nowrap; pointer-events: none;
+    background: rgba(255,255,255,0.88); color: #3c5c66;
+    padding: 5px 14px; border-radius: 16px; font-size: 11.5px; font-weight: 900;
+    border: 1.5px solid rgba(255,255,255,0.95);
+    box-shadow: 0 4px 12px rgba(15,25,40,0.14);
+  }
+
+  /* Bekleme Salonu Alt Rehber (Sağ alttaki ENA Oyun Geliştirme logosuyla çakışmaz!) */
+  #waiting-hint {
+    position: fixed; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+    z-index: 20; max-width: calc(100vw - 24px); white-space: nowrap;
+    background: rgba(255,255,255,0.94); color: #2d2a4a;
+    padding: 9px 18px; border-radius: 22px; font-size: 12.5px; font-weight: 900;
+    box-shadow: 0 6px 18px rgba(20,30,60,0.18); text-align: center; line-height: 1.3;
+  }
+
+  /* ALTTAN AÇILAN YATAY RENK / DOLGU / BRAKET / ETİKET DOCK'U (Dişlerin önünü ASLA kapatmaz!) */
+  #side-shelf {
+    position: fixed; left: 50%; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); z-index: 25;
+    max-width: calc(100vw - 20px); overflow-x: auto; overflow-y: hidden;
+    padding: 8px 12px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(232,244,252,0.94));
+    border: 2.5px solid #fff;
+    box-shadow: 0 8px 22px rgba(20,25,50,0.24);
+    transform: translate(-50%, 160%); transition: transform 0.34s cubic-bezier(0.22, 1.35, 0.36, 1);
+    display: flex; flex-direction: row; align-items: center; gap: 9px;
+    -webkit-overflow-scrolling: touch;
+  }
+  #side-shelf.open { transform: translate(-50%, 0); }
+  .jar-item {
+    width: 52px; height: 52px; border-radius: 16px; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #fff; border: 2.5px solid rgba(255,255,255,0.9);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.14); cursor: pointer; flex-shrink: 0;
+    transition: transform 0.15s ease;
+  }
+  .jar-item.selected { border-color: #ffd32a; transform: scale(1.1); box-shadow: 0 0 14px rgba(255,211,42,0.85); }
+  .jar-lid { width: 36px; height: 8px; border-radius: 6px; background: linear-gradient(90deg, #fff, #d6e4f0, #fff); margin-bottom: -2px; z-index: 2; }
+  .jar-body { width: 32px; height: 24px; border-radius: 8px 8px 10px 10px; position: relative; box-shadow: inset 4px 0 6px rgba(255,255,255,0.55), inset -4px -3px 6px rgba(0,0,0,0.18); }
+  .jar-lock { position: absolute; inset: 0; background: rgba(20,18,40,0.5); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; }
+  .sticker-drag-chip {
+    width: 50px; height: 50px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle at 30% 30%, #fff, #eef6ff);
+    border: 2.5px solid #ffd32a; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.16); touch-action: none;
+  }
+
+  /* Tedavi Bitince Alt Dock'un Hemen Üstünde Büyük Yeşil Bitir Düğmesi */
+  #finish-btn {
+    position: fixed; left: 50%; bottom: calc(122px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%); z-index: 28;
+    display: none; background: linear-gradient(180deg, #3be884, #1eb860);
+    color: #fff; border: 3px solid #fff; border-radius: 28px;
+    padding: 12px 24px; font-size: 15px; font-weight: 900; white-space: nowrap;
+    box-shadow: 0 6px 0 #158745, 0 10px 22px rgba(0,0,0,0.24);
+  }
+
+  /* 3-4 Yaş Çocuklar İçin Sevimli Hareketli Beyaz Rehber Eli (👆) */
+  #hand-guide {
+    position: fixed; z-index: 35; pointer-events: none; display: none;
+    font-size: 42px; transform: translate(-30%, -20%) rotate(-24deg);
+    filter: drop-shadow(0 5px 8px rgba(0,0,0,0.30));
+  }
+
+  #flying-blob {
+    position: fixed; width: 32px; height: 32px; border-radius: 50%; z-index: 40;
+    pointer-events: none; display: none;
+    box-shadow: 0 0 18px rgba(255,255,255,0.9), 0 4px 10px rgba(0,0,0,0.25);
+  }
+  #drag-sticker-ghost {
+    position: fixed; font-size: 40px; z-index: 45; pointer-events: none; display: none;
+    transform: translate(-50%, -50%); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35));
+  }
+</style>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+
+<div id="step-pill"><span id="step-pill-text">1/9 • Şeker &amp; Yemekleri Al</span><div id="step-prog-track"><div id="step-prog-fill"></div></div></div>
+<div id="toast"></div>
+<div id="swipe-hint">← Kedileri kaydırıp diğerlerini gör →</div>
+<div id="waiting-hint">🐾 Muayene etmek istediğin kediye dokun</div>
+<div id="side-shelf"></div>
+<button id="finish-btn">📸 Tedavi Tamam! Fotoğraf Çek &amp; Bitir</button>
+<div id="hand-guide">👆</div>
+<div id="flying-blob"></div>
+<div id="drag-sticker-ghost">⭐</div>
+
+<script src="three.min.js"></script>
+<script src="audio_3d.js"></script>
+<script src="cat_models_3d.js"></script>
+<script src="tools_3d.js"></script>
+<script>
+(function () {
+  function notifyFlutter(payload) {
+    try {
+      if (window.FlutterBridge && window.FlutterBridge.postMessage) {
+        window.FlutterBridge.postMessage(JSON.stringify(payload));
+      }
+    } catch (_) {}
+  }
+
+  let mode = 'waiting';
+  let appState = {
+    cats: [],
+    unlockedCatIds: ['cat_boncuk', 'cat_pamuk'],
+    unlockedFillings: ['fill_strawberry', 'fill_sky', 'fill_lemon', 'fill_mint', 'fill_lavender'],
+    unlockedBrackets: ['brace_classic_pink', 'brace_classic_blue'],
+    unlockedAccessoryIds: ['acc_bow_classic', 'acc_doctor_hat'],
+    equippedThemeId: 'theme_classic',
+    equippedAccessoryId: 'none',
+    stickersUnlocked: false,
+    jewelPack: false,
+    rainbowPastePack: false,
+    crystalMusicBraces: false,
+    goldBrush: false,
+    rainbowBrush: false,
+    bubbleBrush: false,
+    butterflySprayer: false,
+    turboVacuum: false,
+    diamondUv: false,
+    brushSpeed: 1.0,
+    uvSpeed: 1.0,
+    sprayerSpeed: 1.0,
+    sfxEnabled: true,
+    musicEnabled: true,
+  };
+
+  const FILLINGS = [
+    { id: 'fill_strawberry', name: 'Çilek', color: '#ff5e99' },
+    { id: 'fill_sky', name: 'Gök', color: '#45aaf2' },
+    { id: 'fill_lemon', name: 'Limon', color: '#fed330' },
+    { id: 'fill_mint', name: 'Nane', color: '#26de81' },
+    { id: 'fill_lavender', name: 'Lavanta', color: '#a55eea' },
+    { id: 'fill_rainbow', name: 'Gökkuşağı', color: '#ff5e99', rainbow: true },
+    { id: 'fill_gold', name: 'Altın', color: '#ffc312' },
+    { id: 'fill_galaxy', name: 'Galaksi', color: '#5f27cd' },
+    { id: 'fill_ice', name: 'Buz', color: '#74b9ff' },
+  ];
+
+  const BRACKETS = [
+    { id: 'brace_classic_pink', style: 'classic', color: '#ff5e99', icon: '🩷' },
+    { id: 'brace_classic_blue', style: 'classic', color: '#2e86de', icon: '💙' },
+    { id: 'brace_star', style: 'star', color: '#ffd32a', icon: '⭐' },
+    { id: 'brace_heart', style: 'heart', color: '#ff4757', icon: '❤️' },
+    { id: 'brace_rainbow', style: 'rainbow', color: '#8c52ff', icon: '🌈', rainbow: true },
+    { id: 'brace_crown', style: 'crown', color: '#ffb142', icon: '👑' },
+    { id: 'brace_snowflake', style: 'snowflake', color: '#48dbfb', icon: '❄️' },
+    { id: 'brace_crystal_music', style: 'rainbow', color: '#55efc4', icon: '🎵', rainbow: true, musical: true },
+  ];
+
+  const STICKERS = [
+    { id: 'star', icon: '⭐', free: true },
+    { id: 'diamond', icon: '💎', free: false },
+    { id: 'heart', icon: '❤️', free: false },
+    { id: 'paw', icon: '🐾', free: false },
+    { id: 'butterfly', icon: '🦋', free: false, jewel: true },
+    { id: 'unicorn', icon: '🦄', free: false, jewel: true },
+    { id: 'crown', icon: '👑', free: false, jewel: true },
+  ];
+
+  const ACCESSORIES = [
+    { id: 'acc_bow_classic', icon: '🎀', free: true },
+    { id: 'acc_doctor_hat', icon: '🩺', free: true },
+    { id: 'acc_sunglasses', icon: '🕶️', free: false },
+    { id: 'acc_tiara', icon: '👑', free: false },
+    { id: 'acc_butterfly', icon: '🦋', free: false },
+    { id: 'acc_cape', icon: '🦸', free: false },
+  ];
+
+  const PASTE_OPTIONS = [
+    { color: '#4ce0b3', free: true },
+    { color: '#ff7eb3', free: true },
+    { color: '#54a0ff', free: true },
+    { color: '#ff5e99', free: false, glitter: true, bg: 'linear-gradient(135deg,#ff5e99,#ffd32a,#fff)' },
+    { color: '#6b3e26', free: false, glitter: true, bg: 'linear-gradient(135deg,#6b3e26,#4ce0b3)' },
+    { color: '#a55eea', free: false, glitter: true, bg: 'conic-gradient(#ff5e99,#ffd32a,#2ed573,#45aaf2,#a55eea,#ff5e99)' },
+  ];
+  const PASTE_COLORS = PASTE_OPTIONS.map((p) => p.color);
+
+  const STEP_TITLES = {
+    xrayScanner: 'Röntgen ile Gizli Çürük Bul',
+    tweezers: 'Şeker & Yemekleri Temizle',
+    scaler: 'Tartar & Lekeleri Kazı',
+    germVacuum: 'Mikropları Vakumla Çek',
+    drill: 'Çürükleri Matkapla Temizle',
+    fillingApplicator: 'Renkli Dolgu Yap',
+    uvLight: 'UV Işıkla Dolguyu Sertleştir',
+    toothpaste: 'Sarı Dişlere Macun Sür',
+    toothbrush: 'Fırçala & Bembeyaz Yap',
+    waterSprayer: 'Su ile Köpükleri Yıka',
+    bracePlacer: 'Sırayla Diş Teli Tak',
+    stickerPlacer: 'Diş Süsle & Kediyi Giydir!',
+  };
+
+  // ==================== KOYU PASTEL SERAMİK FAYANS ZEMİN + SİHİRLİ 3D KLİNİK TEMALARI ====================
+  const THEME_PALETTES = {
+    theme_classic: { bg: 0x6b878c, tileA: '#92a8aa', tileB: '#7a9194', grout: '#556a6e', wallTop1: '#68848a', wallTop2: '#7a979c', wallBot: '#a3998c', sofa: '#3c6270', cushion: '#4e7887' },
+    theme_unicorn: { bg: 0x7d5a78, tileA: '#a382a0', tileB: '#896a88', grout: '#5f455e', wallTop1: '#7d5a7a', wallTop2: '#8f6b8e', wallBot: '#a890a4', sofa: '#6e4268', cushion: '#875580' },
+    theme_space:   { bg: 0x111830, tileA: '#223052', tileB: '#192440', grout: '#32b8c7', wallTop1: '#0e162e', wallTop2: '#1a274d', wallBot: '#141e3b', sofa: '#2c3d6e', cushion: '#3a518f' },
+    theme_castle:  { bg: 0x7a5460, tileA: '#9e8b74', tileB: '#877560', grout: '#5c4e3e', wallTop1: '#78525e', wallTop2: '#8c6570', wallBot: '#a89784', sofa: '#6e3447', cushion: '#87465b' },
+  };
+
+  function createTileFloorTexture(themeId) {
+    const pal = THEME_PALETTES[themeId] || THEME_PALETTES.theme_classic;
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = pal.grout;
+    ctx.fillRect(0, 0, 512, 512);
+    const cells = 4;
+    const step = 512 / cells;
+    const pad = 4;
+    for (let r = 0; r < cells; r++) {
+      for (let c = 0; c < cells; c++) {
+        const x = c * step + pad;
+        const y = r * step + pad;
+        const w = step - pad * 2;
+        const base = (r + c) % 2 === 0 ? pal.tileA : pal.tileB;
+        const g = ctx.createLinearGradient(x, y, x + w, y + w);
+        g.addColorStop(0, base);
+        g.addColorStop(0.5, base);
+        g.addColorStop(1, pal.grout);
+        ctx.fillStyle = base;
+        ctx.fillRect(x, y, w, w);
+        // Parlak seramik fayans ışık yansıması ve kenar pahı (bevel!)
+        ctx.fillStyle = 'rgba(255,255,255,0.34)';
+        ctx.fillRect(x + 2, y + 2, w - 4, 4);
+        ctx.fillRect(x + 2, y + 2, 4, w - 4);
+        ctx.fillStyle = 'rgba(0,0,0,0.05)';
+        ctx.fillRect(x + 2, y + w - 5, w - 4, 3);
+        ctx.fillRect(x + w - 5, y + 2, 3, w - 4);
+        // Diyagonal hafif parlama şeridi
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.beginPath();
+        ctx.moveTo(x + 10, y + w - 10);
+        ctx.lineTo(x + w - 10, y + 10);
+        ctx.lineTo(x + w - 2, y + 22);
+        ctx.lineTo(x + 22, y + w - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(9, 4.5);
+    return tex;
+  }
+
+  function createClinicWallTexture(themeId) {
+    const pal = THEME_PALETTES[themeId] || THEME_PALETTES.theme_classic;
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 512;
+    const ctx = cv.getContext('2d');
+    const gTop = ctx.createLinearGradient(0, 0, 0, 310);
+    gTop.addColorStop(0, pal.wallTop1);
+    gTop.addColorStop(1, pal.wallTop2);
+    ctx.fillStyle = gTop;
+    ctx.fillRect(0, 0, 256, 310);
+    // Uzay veya Unicorn temasında duvar yıldızları!
+    if (themeId === 'theme_space' || themeId === 'theme_unicorn') {
+      ctx.fillStyle = themeId === 'theme_space' ? 'rgba(255,250,200,0.75)' : 'rgba(255,255,255,0.55)';
+      for (let i = 0; i < 28; i++) {
+        ctx.beginPath();
+        ctx.arc((i * 53) % 240 + 8, (i * 37) % 280 + 12, (i % 3) + 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = themeId === 'theme_castle' ? '#ebd082' : '#ffffff';
+    ctx.fillRect(0, 308, 256, 12);
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    ctx.fillRect(0, 320, 256, 4);
+    ctx.fillStyle = pal.wallBot;
+    ctx.fillRect(0, 324, 256, 188);
+    ctx.strokeStyle = 'rgba(180, 170, 152, 0.22)';
+    ctx.lineWidth = 2;
+    for (let x = 32; x < 256; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 324); ctx.lineTo(x, 512); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.repeat.set(8, 1);
+    return tex;
+  }
+
+  function createFabricTexture(baseHex) {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 4) {
+      ctx.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
+      ctx.fillRect(0, y, 128, 2);
+    }
+    for (let x = 0; x < 128; x += 4) {
+      ctx.fillStyle = x % 8 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)';
+      ctx.fillRect(x, 0, 2, 128);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 2);
+    return tex;
+  }
+
+  // ==================== THREE.JS 3D SAHNE ====================
+  const wrap = document.getElementById('canvas-wrap');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x6b878c);
+  scene.fog = new THREE.Fog(0x6b878c, 24, 54);
+
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
+  const initWaitScale = Math.max(1.0, 0.94 / Math.max(0.36, window.innerWidth / window.innerHeight));
+  camera.position.set(2.15, 0.28, 9.0 * initWaitScale);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.80;
+  wrap.appendChild(renderer.domElement);
+
+  // Göz yormayan, parlamayan sıcak koyu-pastel stüdyo aydınlatması
+  scene.add(new THREE.HemisphereLight(0xeae1d6, 0x6b6058, 0.56));
+  const keyLight = new THREE.DirectionalLight(0xffeede, 0.72);
+  keyLight.position.set(3.5, 6.8, 5.8);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0x88aeb4, 0.22);
+  rimLight.position.set(-4.5, 3.2, -2.5);
+  scene.add(rimLight);
+
+  // Ağız içi yumuşak yardımcı ışık + GERÇEK DİŞÇİ MUAYENE LAMBASI SPOT IŞIĞI (Sadece ağız & dişleri parlak aydınlatır!)
+  const mouthLight = new THREE.PointLight(0xfff4e0, 0.45, 4.8);
+  mouthLight.position.set(0, -0.45, 2.05);
+  scene.add(mouthLight);
+
+  const mouthSpotTarget = new THREE.Object3D();
+  mouthSpotTarget.position.set(0, -0.46, 0.56);
+  scene.add(mouthSpotTarget);
+
+  const dentalSpotLight = new THREE.SpotLight(0xfffaf0, 0.0, 12, Math.PI * 0.17, 0.58, 1.0);
+  dentalSpotLight.position.set(0, 1.45, 2.75);
+  dentalSpotLight.target = mouthSpotTarget;
+  scene.add(dentalSpotLight);
+
+  const particles = Tools3D.createParticleSystem(scene);
+  const flexCable = Tools3D.createFlexibleCable(scene);
+
+  // Saten Mat-Parlak Koyu Pastel Seramik Fayans Zemin + Temaya Göre Değişen 3D Klinik Duvarı!
+  const roomGroup = new THREE.Group();
+  const floorMat = new THREE.MeshPhysicalMaterial({
+    map: createTileFloorTexture('theme_classic'),
+    roughness: 0.50,
+    clearcoat: 0.20,
+    clearcoatRoughness: 0.38,
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(58, 24), floorMat);
+  floor.rotation.x = -Math.PI * 0.5;
+  floor.position.set(6, -2.55, 0);
+  floor.receiveShadow = true;
+  roomGroup.add(floor);
+
+  const backWallMat = new THREE.MeshStandardMaterial({
+    map: createClinicWallTexture('theme_classic'),
+    roughness: 0.90,
+  });
+  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(58, 16), backWallMat);
+  backWall.position.set(6, 2.2, -4.2);
+  roomGroup.add(backWall);
+
+  const themeDecorGroup = new THREE.Group();
+  roomGroup.add(themeDecorGroup);
+  scene.add(roomGroup);
+
+  function applyClinicTheme(themeId) {
+    const id = THEME_PALETTES[themeId] ? themeId : 'theme_classic';
+    const pal = THEME_PALETTES[id];
+    scene.background = new THREE.Color(pal.bg);
+    scene.fog = new THREE.Fog(pal.bg, 26, 56);
+    floorMat.map = createTileFloorTexture(id);
+    floorMat.needsUpdate = true;
+    backWallMat.map = createClinicWallTexture(id);
+    backWallMat.needsUpdate = true;
+
+    while (themeDecorGroup.children.length > 0) themeDecorGroup.remove(themeDecorGroup.children[0]);
+
+    if (id === 'theme_unicorn') {
+      // 3D Gökkuşağı Kemeri + Pofuduk 3D Bulutlar!
+      [0xff6b9d, 0xfed330, 0x26de81, 0x45aaf2, 0xa55eea].forEach((c, ci) => {
+        const arc = new THREE.Mesh(
+          new THREE.TorusGeometry(3.8 - ci * 0.22, 0.12, 10, 36, Math.PI),
+          new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.25, clearcoat: 0.6 })
+        );
+        arc.position.set(3.5, 0.4, -3.7);
+        themeDecorGroup.add(arc);
+      });
+    } else if (id === 'theme_space') {
+      // Dönen 3D Halkalı Satürn Gezegeni + Parlayan 3D Yıldızlar!
+      const planet = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 24, 18),
+        new THREE.MeshPhysicalMaterial({ color: 0x45aaf2, emissive: 0x0c2461, roughness: 0.35 })
+      );
+      planet.position.set(4.2, 2.3, -3.5);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.45, 0.14, 8, 32),
+        new THREE.MeshStandardMaterial({ color: 0xffd32a, metalness: 0.65, roughness: 0.25 })
+      );
+      ring.rotation.set(1.2, 0.3, 0.2);
+      ring.position.copy(planet.position);
+      themeDecorGroup.add(planet, ring);
+    } else if (id === 'theme_castle') {
+      // Kraliyet Altın Sütunları!
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6be63, metalness: 0.78, roughness: 0.22 });
+      [-1.5, 4.5, 10.5, 16.5].forEach((px) => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 7.5, 14), goldMat);
+        col.position.set(px, 1.2, -3.85);
+        themeDecorGroup.add(col);
+      });
+    }
+  }
+
+  // ==================== BEKLEME SALONU (BİR EKRANDA 3 KEDİ YAN YANA!) ====================
+  const waitingGroup = new THREE.Group();
+  scene.add(waitingGroup);
+  let waitingCats = [];
+  const CAT_SPACING = 2.15;
+  let waitingScrollX = CAT_SPACING * 1.0;
+  let waitingTargetScrollX = CAT_SPACING * 1.0;
+
+  function buildWaitingRoom() {
+    while (waitingGroup.children.length > 0) waitingGroup.remove(waitingGroup.children[0]);
+    waitingCats = [];
+    const cats = appState.cats || [];
+    const spacing = CAT_SPACING;
+    const totalW = Math.max(8, cats.length * spacing + 2.2);
+    const centerX = (cats.length - 1) * spacing * 0.5;
+
+    const pal = THEME_PALETTES[appState.equippedThemeId] || THEME_PALETTES.theme_classic;
+    // Gerçek dokuma kumaşlı tema uyumlu bekleme koltuğu + dekoratif pastel yastıklar + bitki!
+    const sofaMat = new THREE.MeshStandardMaterial({ map: createFabricTexture(pal.sofa), roughness: 0.82 });
+    const cushionMat = new THREE.MeshStandardMaterial({ map: createFabricTexture(pal.cushion), roughness: 0.78 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb07c4f, roughness: 0.58 });
+
+    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.52, 2.35), sofaMat);
+    seatBase.position.set(centerX, -2.02, -0.35);
+    waitingGroup.add(seatBase);
+
+    cats.forEach((_, idx) => {
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(spacing - 0.14, 0.42, 2.15), cushionMat);
+      pad.position.set(idx * spacing, -1.62, -0.25);
+      waitingGroup.add(pad);
+    });
+
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(totalW, 2.25, 0.52), sofaMat);
+    backrest.position.set(centerX, -0.78, -1.42);
+    waitingGroup.add(backrest);
+
+    [-spacing * 0.68, (cats.length - 1) * spacing + spacing * 0.68].forEach((ax, ai) => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 2.35, 16), sofaMat);
+      arm.rotation.x = Math.PI * 0.5;
+      arm.position.set(ax, -1.25, -0.32);
+      waitingGroup.add(arm);
+
+      // Pastel dekoratif koltuk kırlenti
+      const pillow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 16, 12),
+        new THREE.MeshStandardMaterial({ map: createFabricTexture(ai === 0 ? '#f3b7c2' : '#f4dda2'), roughness: 0.85 })
+      );
+      pillow.scale.set(0.85, 0.95, 0.45);
+      pillow.position.set(ax + (ai === 0 ? 0.55 : -0.55), -1.02, -0.88);
+      pillow.rotation.z = ai === 0 ? -0.22 : 0.22;
+      waitingGroup.add(pillow);
+    });
+
+    for (let i = 0; i < 6; i++) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.09, 0.55, 12), woodMat);
+      leg.position.set(-spacing * 0.5 + (i / 5) * (totalW - 0.8), -2.42, 0.52);
+      waitingGroup.add(leg);
+    }
+
+    // Ahşap Çerçeveli "NEVA'NIN DİŞ KLİNİĞİ" Duvar Tablosu + Seramik Saksıda Yeşil Bitki
+    const posterCv = document.createElement('canvas');
+    posterCv.width = 256; posterCv.height = 256;
+    const pctx = posterCv.getContext('2d');
+    pctx.fillStyle = '#fdfaf2'; pctx.fillRect(0, 0, 256, 256);
+    pctx.fillStyle = '#e4f4ef'; pctx.fillRect(14, 14, 228, 228);
+    pctx.font = '104px sans-serif'; pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+    pctx.fillText('🦷', 128, 108);
+    pctx.fillStyle = '#e06488'; pctx.font = 'bold 24px -apple-system, sans-serif';
+    pctx.fillText("NEVA'NIN", 128, 186);
+    pctx.fillStyle = '#4e7a85'; pctx.font = 'bold 20px -apple-system, sans-serif';
+    pctx.fillText('DİŞ KLİNİĞİ', 128, 214);
+    const posterTex = new THREE.CanvasTexture(posterCv);
+    [1.32, 6.6, 11.8].forEach((px) => {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.18, 2.18, 0.14), woodMat);
+      frame.position.set(px, 1.85, -3.95);
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.92), new THREE.MeshBasicMaterial({ map: posterTex }));
+      art.position.set(px, 1.85, -3.86);
+      waitingGroup.add(frame, art);
+    });
+
+    // Gerçekçi krem seramik saksı + yumuşak yeşil salon bitkisi
+    [-2.2, (cats.length - 1) * spacing + 2.2].forEach((px) => {
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.30, 0.72, 18),
+        new THREE.MeshPhysicalMaterial({ color: 0xf5efe2, roughness: 0.35, clearcoat: 0.5 })
+      );
+      pot.position.set(px, -2.18, -0.8);
+      waitingGroup.add(pot);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x6ea87d, roughness: 0.58 });
+      for (let l = 0; l < 7; l++) {
+        const a = (l / 7) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), leafMat);
+        leaf.scale.set(0.72, 1.48, 0.22);
+        leaf.position.set(px + Math.cos(a) * 0.34, -1.42 + (l % 2) * 0.24, -0.8 + Math.sin(a) * 0.34);
+        leaf.rotation.set(Math.sin(a) * 0.45, a, Math.cos(a) * 0.4);
+        waitingGroup.add(leaf);
+      }
+    });
+
+    cats.forEach((cat, idx) => {
+      const rig = CatModels3D.buildCat3D(cat, { withTeeth: false });
+      rig.root.scale.setScalar(0.47);
+      rig.root.position.set(idx * spacing, -0.18, -0.18);
+      rig.root.userData = { waitingCatId: cat.id };
+
+      const unlocked = appState.unlockedCatIds.includes(cat.id);
+      let lockMesh = null;
+      if (!unlocked) {
+        lockMesh = new THREE.Group();
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffc312, metalness: 0.85, roughness: 0.18 });
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.40, 0.20), goldMat);
+        const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.048, 10, 20, Math.PI), goldMat);
+        shackle.position.y = 0.21;
+        lockMesh.add(box, shackle);
+        lockMesh.position.set(idx * spacing, -0.48, 1.02);
+        waitingGroup.add(lockMesh);
+      }
+
+      const badgeCv = document.createElement('canvas');
+      badgeCv.width = 256; badgeCv.height = 76;
+      const bctx = badgeCv.getContext('2d');
+      bctx.fillStyle = unlocked ? '#ffffff' : '#fff0f5';
+      bctx.strokeStyle = unlocked ? '#2ed573' : '#ff5e99';
+      bctx.lineWidth = 8;
+      bctx.beginPath(); bctx.roundRect(6, 6, 244, 64, 28); bctx.fill(); bctx.stroke();
+      bctx.fillStyle = '#2d2a4a'; bctx.font = 'bold 28px -apple-system, sans-serif';
+      bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
+      bctx.fillText(unlocked ? cat.name : '🔒 ' + (cat.priceLabel || cat.name), 128, 39);
+      const badgePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.58, 0.47),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(badgeCv), transparent: true })
+      );
+      badgePlane.position.set(idx * spacing, -1.66, 0.92);
+      badgePlane.userData = { waitingCatId: cat.id };
+      waitingGroup.add(badgePlane);
+
+      rig.root.traverse((obj) => { obj.userData.waitingCatId = cat.id; });
+      if (unlocked && appState.equippedAccessoryId && appState.equippedAccessoryId !== 'none') {
+        rig.accessorySlot.add(CatModels3D.buildAccessoryMesh(appState.equippedAccessoryId));
+      }
+      waitingGroup.add(rig.root);
+      waitingCats.push({ rig, cat, idx, unlocked, lockMesh, jumpT: 0 });
+    });
+  }
+
+  // ==================== KLİNİK 3D GRUBU (REFERANS DİŞÇİ ODASI + KOLTUK + SOL LAVABO!) ====================
+  const clinicGroup = new THREE.Group();
+  clinicGroup.visible = false;
+  scene.add(clinicGroup);
+
+  // Gerçekçi Koyu Pastel Deri Dişçi Koltuğu (oturma minderi + sırtlık + kolçaklar!), Üst Dişçi Muayene Lambası & Sol Lavabo!
+  const chairBlueMat = new THREE.MeshStandardMaterial({ color: 0x426a78, roughness: 0.68 });
+  const chairBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.0, 0.55), chairBlueMat);
+  chairBack.position.set(0, -1.2, -1.55);
+  const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.45, 2.25), chairBlueMat);
+  chairSeat.position.set(0, -2.35, -0.55);
+  clinicGroup.add(chairBack, chairSeat);
+
+  // GERÇEKÇİ 3D DİŞÇİ ÜST MUAYENE LAMBASI (Ağza yumuşak parlak ışık tutan mafsallı klinik lambası!)
+  const dentalLampGroup = new THREE.Group();
+  const lampMetalMat = new THREE.MeshStandardMaterial({ color: 0x8ea3ad, metalness: 0.72, roughness: 0.28 });
+  const lampShellMat = new THREE.MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.42 });
+  const lampArmCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(2.4, 3.6, -1.2),
+    new THREE.Vector3(1.5, 2.8, 0.4),
+    new THREE.Vector3(0.45, 2.25, 1.85),
+    new THREE.Vector3(0, 1.95, 2.25),
+  ]);
+  const lampArm = new THREE.Mesh(new THREE.TubeGeometry(lampArmCurve, 22, 0.068, 10, false), lampMetalMat);
+  const lampHead = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 0.24, 24), lampShellMat);
+  lampHead.position.set(0, 1.82, 2.28);
+  lampHead.rotation.x = 0.58;
+  const lampLensMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+  const lampLens = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), lampLensMat);
+  lampLens.position.set(0, 1.70, 2.22);
+  lampLens.rotation.x = Math.PI * 0.5 + 0.58;
+  // Yumuşak yarı saydam ağız ışık huzmesi (gerçek dişçi lambası hissi!)
+  const lampBeamMat = new THREE.MeshBasicMaterial({
+    color: 0xfff8dc,
+    transparent: true,
+    opacity: 0.0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const lampBeam = new THREE.Mesh(new THREE.ConeGeometry(0.88, 2.65, 24, 1, true), lampBeamMat);
+  lampBeam.position.set(0, 0.56, 1.46);
+  lampBeam.rotation.x = 0.56;
+  dentalLampGroup.add(lampArm, lampHead, lampLens, lampBeam);
+  clinicGroup.add(dentalLampGroup);
+
+  const sinkGroup = new THREE.Group();
+  sinkGroup.position.set(-1.62, -1.78, -0.35);
+  const pinkCab = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 1.15, 0.85),
+    new THREE.MeshStandardMaterial({ color: 0xb07c86, roughness: 0.68 })
+  );
+  pinkCab.position.y = -0.35;
+  const bowl = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.38, 0.30, 0.28, 22),
+    new THREE.MeshPhysicalMaterial({ color: 0x467e87, roughness: 0.30, clearcoat: 0.55 })
+  );
+  bowl.position.set(0.08, 0.36, 0.05);
+  const faucetCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.28, 0.22, 0),
+    new THREE.Vector3(-0.28, 0.82, 0),
+    new THREE.Vector3(-0.06, 0.96, 0),
+    new THREE.Vector3(0.08, 0.78, 0),
+  ]);
+  const faucet = new THREE.Mesh(
+    new THREE.TubeGeometry(faucetCurve, 16, 0.055, 10, false),
+    new THREE.MeshStandardMaterial({ color: 0xe6be63, metalness: 0.65, roughness: 0.24 })
+  );
+  sinkGroup.add(pinkCab, bowl, faucet);
+  clinicGroup.add(sinkGroup);
+
+  // Klinik durum değişkenleri
+  let activeCatRig = null;
+  let currentLevel = null;
+  let lastSessionPayload = null;
+  let stepQueue = [];
+  let stepIndex = 0;
+  let activeToolId = null;
+  let activeToolMesh = null;
+  let toolSlideT = 0; // 0 = sağ ekran dışı, 1 = ağız yanında hazır!
+  let toolRetracting = false;
+  let loadedFilling = null;
+  let selectedBracket = BRACKETS[0];
+  let selectedPasteColor = PASTE_COLORS[0];
+  let zoomMode = 'mouth'; // 'mouth' (örnekteki yakın net ağız!) | 'full' (tam kedi bakışı)
+  let sitAnimT = 1.0; // 0 -> 1 kedinin dişçi koltuğuna zıplayıp oturma animasyonu!
+  let clinicZoomProgress = 0; // 0 -> 1 yumuşak yakınlaşma animasyonu
+  let jawTarget = 0.0;
+  let jawCurrent = 0.0;
+  let catMood = 'curious';
+  let moodTimer = 0;
+  let reactionShake = 0;
+  let reactionBounce = 0;
+  let isPointerDown = false;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+  let activeWorkTooth = null;
+  let activeWorkPoint = null;
+  let activeWorkProgress = 0;
+  let lastInteractMs = performance.now();
+  let qaForceSpray = false;
+  let pointerNdc = new THREE.Vector2(0, 0);
+  let pointerWorld = new THREE.Vector3(0, -0.4, 1.35);
+  let flyingDebris3D = [];
+  let xrayActive = false;
+  let mistakes = 0;
+  let startTimeMs = 0;
+  let treatmentCompletedSent = false;
+
+  // Sürüklenebilir 3D Sticker durumu
+  let draggingStickerKind = null;
+  let previewStickerMesh = null;
+  let previewStickerTooth = null;
+
+  function buildStepQueue(level, teeth) {
+    const q = [];
+    if (level.enableXray && teeth.some((d) => d.hasHiddenCavity)) q.push('xrayScanner');
+    if (teeth.some((d) => d.debris && d.debris !== 'none')) q.push('tweezers');
+    if (teeth.some((d) => (d.plaqueLevel || 0) > 0.05)) q.push('scaler');
+    if (level.enableGerms && teeth.some((d) => (d.germCount || 0) > 0)) q.push('germVacuum');
+    if (teeth.some((d) => d.hasCavity || d.hasHiddenCavity)) {
+      q.push('drill');
+      q.push('fillingApplicator');
+      if (level.enableUvLight) q.push('uvLight');
+    }
+    q.push('toothpaste');
+    q.push('toothbrush');
+    q.push('waterSprayer');
+    if (teeth.some((d) => d.needsBracket)) q.push('bracePlacer');
+    q.push('stickerPlacer');
+    return q;
+  }
+
+  function loadClinicSession(payload) {
+    lastSessionPayload = JSON.parse(JSON.stringify(payload));
+    mode = 'clinic';
+    currentLevel = payload.level;
+    mistakes = 0;
+    startTimeMs = performance.now();
+    lastInteractMs = performance.now();
+    treatmentCompletedSent = false;
+    loadedFilling = null;
+    xrayActive = false;
+    qaForceSpray = false;
+    zoomMode = 'mouth';
+    sitAnimT = 0.0;
+    clinicZoomProgress = 0.0;
+    toolSlideT = 0;
+    toolRetracting = false;
+    dentalSpotLight.intensity = 0.0;
+    lampBeamMat.opacity = 0.0;
+    camera.position.set(0, -0.25, 11.4);
+
+    waitingGroup.visible = false;
+    clinicGroup.visible = true;
+    document.getElementById('waiting-hint').style.display = 'none';
+    document.getElementById('swipe-hint').style.display = 'none';
+    document.getElementById('step-pill').style.display = 'flex';
+    document.getElementById('finish-btn').style.display = 'none';
+    document.getElementById('side-shelf').classList.remove('open');
+    document.getElementById('hand-guide').style.display = 'none';
+
+    if (activeCatRig) { clinicGroup.remove(activeCatRig.root); activeCatRig = null; }
+    if (activeToolMesh) { scene.remove(activeToolMesh); activeToolMesh = null; }
+
+    activeCatRig = CatModels3D.buildCat3D(payload.cat, {
+      withTeeth: true,
+      teethData: payload.teeth,
+      teethPerRow: payload.level.teethPerRow,
+    });
+    if (appState.equippedAccessoryId && appState.equippedAccessoryId !== 'none') {
+      activeCatRig.accessorySlot.add(CatModels3D.buildAccessoryMesh(appState.equippedAccessoryId));
+    }
+    // Kedi önce sol taraftan neşeyle zıplayıp dişçi koltuğuna oturacak!
+    activeCatRig.root.position.set(-2.6, -0.3, 0.2);
+    activeCatRig.root.rotation.y = 0.65;
+    clinicGroup.add(activeCatRig.root);
+
+    stepQueue = buildStepQueue(payload.level, payload.teeth);
+    stepIndex = 0;
+    equipCurrentStepTool();
+
+    jawCurrent = 0.02;
+    jawTarget = 0.02;
+    DentalAudio.playMeow('greet');
+    setTimeout(() => { jawTarget = 0.62; }, 1180);
+    reportClinicProgress();
+  }
+
+  function equipCurrentStepTool() {
+    DentalAudio.stopContinuous();
+    activeToolId = stepQueue[Math.min(stepIndex, stepQueue.length - 1)] || 'stickerPlacer';
+    xrayActive = (activeToolId === 'xrayScanner');
+    loadedFilling = null;
+    toolSlideT = 0;
+    toolRetracting = false;
+    lastInteractMs = performance.now();
+
+    if (activeToolMesh) {
+      scene.remove(activeToolMesh);
+      activeToolMesh = null;
+    }
+
+    if (activeToolId !== 'stickerPlacer') {
+      activeToolMesh = Tools3D.buildToolMesh(activeToolId, appState);
+      activeToolMesh.position.set(2.8, -0.55, 1.55);
+      scene.add(activeToolMesh);
+      if (activeToolId === 'toothpaste' && activeToolMesh.userData.dabMat) {
+        activeToolMesh.userData.dabMat.color.set(selectedPasteColor);
+      }
+      if (activeToolId === 'bracePlacer' && activeToolMesh.userData.tipHolder) {
+        activeToolMesh.userData.tipHolder.add(CatModels3D.createBracketMesh(selectedBracket.style, selectedBracket.color));
+      }
+    }
+
+    const pillText = document.getElementById('step-pill-text');
+    if (pillText) pillText.textContent = `${stepIndex + 1}/${stepQueue.length} • ${STEP_TITLES[activeToolId] || ''}`;
+    document.getElementById('finish-btn').style.display = (activeToolId === 'stickerPlacer') ? 'block' : 'none';
+
+    buildSideShelf(activeToolId);
+    syncAllToothVisuals();
+    updateStepProgressBar();
+  }
+
+  function advanceToNextStep(skipped) {
+    if (toolRetracting || !activeCatRig) return;
+    if (stepIndex >= stepQueue.length - 1) {
+      if (skipped) triggerFinishClinic();
+      return;
+    }
+
+    if (skipped) {
+      activeCatRig.toothObjects.forEach((to) => {
+        const d = to.data;
+        if (activeToolId === 'xrayScanner' && d.hasHiddenCavity) { d.xrayRevealed = true; d.hasCavity = true; }
+        else if (activeToolId === 'tweezers') d.debris = 'none';
+        else if (activeToolId === 'scaler') d.plaqueLevel = 0;
+        else if (activeToolId === 'germVacuum') d.germCount = 0;
+        else if (activeToolId === 'drill' && d.hasCavity) d.decayCleanProgress = 1.0;
+        else if (activeToolId === 'fillingApplicator' && d.hasCavity && !d.appliedFilling) {
+          d.appliedFilling = { id: FILLINGS[0].id, color: FILLINGS[0].color };
+          if (!currentLevel.enableUvLight) d.uvCureProgress = 1.0;
+        }
+        else if (activeToolId === 'uvLight' && d.hasCavity) d.uvCureProgress = 1.0;
+        else if (activeToolId === 'toothpaste') { d.hasToothpaste = true; d.pasteColor = selectedPasteColor; }
+        else if (activeToolId === 'toothbrush') { d.brushProgress = 1.0; d.foamLevel = 1.0; }
+        else if (activeToolId === 'waterSprayer') { d.foamLevel = 0; d.isRinsed = true; }
+        else if (activeToolId === 'bracePlacer' && d.needsBracket && !d.hasBracket) {
+          d.hasBracket = true;
+          d.appliedBracketColor = selectedBracket.color;
+          to.bracketHolder.add(CatModels3D.createBracketMesh(selectedBracket.style, selectedBracket.color));
+        }
+      });
+      syncAllToothVisuals();
+    }
+
+    toolRetracting = true;
+    isPointerDown = false;
+    activeWorkTooth = null;
+    activeWorkPoint = null;
+    DentalAudio.stopContinuous();
+    DentalAudio.playVictory();
+    setCatMood('happy', 1000);
+    reactionBounce = 1.0;
+    document.getElementById('hand-guide').style.display = 'none';
+
+    setTimeout(() => {
+      if (mode !== 'clinic') return;
+      stepIndex = Math.min(stepQueue.length - 1, stepIndex + 1);
+      equipCurrentStepTool();
+      reportClinicProgress();
+    }, 1080);
+  }
+
+  function returnToWaitingRoom() {
+    mode = 'waiting';
+    DentalAudio.stopContinuous();
+    dentalSpotLight.intensity = 0.0;
+    lampBeamMat.opacity = 0.0;
+    clinicGroup.visible = false;
+    waitingGroup.visible = true;
+    flexCable.mesh.visible = false;
+    document.getElementById('waiting-hint').style.display = 'block';
+    document.getElementById('swipe-hint').style.display = 'block';
+    document.getElementById('step-pill').style.display = 'none';
+    document.getElementById('finish-btn').style.display = 'none';
+    document.getElementById('hand-guide').style.display = 'none';
+    document.getElementById('side-shelf').classList.remove('open');
+    if (activeToolMesh) { scene.remove(activeToolMesh); activeToolMesh = null; }
+    buildWaitingRoom();
+  }
+
+  // ==================== DİŞ GÖRÜNÜMLERİ & DURUM ====================
+  function getNextBracketOrder() {
+    if (!activeCatRig) return null;
+    let lowest = null;
+    activeCatRig.toothObjects.forEach((to) => {
+      const d = to.data;
+      if (d.needsBracket && !d.hasBracket && (lowest === null || d.bracketOrder < lowest)) lowest = d.bracketOrder;
+    });
+    return lowest;
+  }
+
+  function toothNeedsCurrentTool(d) {
+    switch (activeToolId) {
+      case 'xrayScanner': return d.hasHiddenCavity && !d.xrayRevealed;
+      case 'tweezers': return !!(d.debris && d.debris !== 'none');
+      case 'scaler': return (d.plaqueLevel || 0) > 0.05;
+      case 'germVacuum': return (d.germCount || 0) > 0;
+      case 'drill': return d.hasCavity && (d.decayCleanProgress || 0) < 1.0;
+      case 'fillingApplicator': return d.hasCavity && !d.appliedFilling;
+      case 'uvLight': return currentLevel && currentLevel.enableUvLight && d.hasCavity && !!d.appliedFilling && (d.uvCureProgress || 0) < 1.0;
+      case 'toothpaste': return !d.hasToothpaste;
+      case 'toothbrush': return (d.brushProgress || 0) < 1.0;
+      case 'waterSprayer': return !d.isRinsed;
+      case 'bracePlacer': return d.needsBracket && !d.hasBracket && d.bracketOrder === getNextBracketOrder();
+      default: return false;
+    }
+  }
+
+  function syncToothVisual(to) {
+    const d = to.data;
+    const plaque = d.plaqueLevel || 0;
+    const brushP = d.brushProgress || 0;
+
+    // YÜKSEK KONTRASTLI GERÇEKÇİ TEMİZLENME & BEYAZLAMA AŞAMALARI:
+    // 1) Başlangıç diş rengi sıcak mat fildişi-sarı (#efe0a8) -> üzerindeki KOYU KAHVE tartar ve SİYAH çürükler 10 kat net görünür!
+    // 2) Tartar kazıdıkça 6 koyu tartar kabuğu & leke TEK TEK küçülüp dökülür — dişin temizlendiği anında gözle görülür!
+    // 3) Fırçaladıkça (brushProgress: 0 -> 1) sarı-yeşil plak filmi eriyip gider ve diş PARLAK BEMBEYAZ (#ffffff) porselene dönüşür!
+    const dirtyYellow = new THREE.Color(0xefe0a8);
+    const tartarTint = new THREE.Color(0xdcc67c);
+    const cleanWhite = new THREE.Color(0xffffff);
+    const preBrushCol = dirtyYellow.clone().lerp(tartarTint, plaque * 0.45);
+    const finalCol = preBrushCol.lerp(cleanWhite, brushP);
+
+    to.toothMat.color.copy(finalCol);
+    to.toothMat.roughness = 0.62 - brushP * 0.54;
+    to.toothMat.clearcoat = 0.14 + brushP * 0.86;
+    to.toothMat.emissive.setHex(xrayActive ? 0x005c7a : (d.isRinsed ? 0x10151c : 0x000000));
+    to.toothMat.wireframe = xrayActive;
+
+    // Sarı-yeşil yüzey plak filmi fırçaladıkça gözle görülür şekilde küçülüp silinir!
+    if (to.plaqueFilm && to.plaqueFilmMat) {
+      const filmAmt = Math.max(0, 1.0 - brushP * 1.12);
+      to.plaqueFilm.visible = filmAmt > 0.04 && !xrayActive;
+      to.plaqueFilmMat.opacity = filmAmt * 0.58;
+      to.plaqueFilm.scale.set(0.92 * (0.35 + filmAmt * 0.65), 0.78 * (0.35 + filmAmt * 0.65), 0.24);
+    }
+
+    // 6 ayrı koyu kahve 3D tartar kabuğu & leke kazıdıkça TEK TEK küçülüp düşer!
+    to.tartarGroup.visible = plaque > 0.04 && !xrayActive;
+    if (to.tartarChunks && to.tartarChunks.length) {
+      const n = to.tartarChunks.length;
+      to.tartarChunks.forEach((chunk, ci) => {
+        const threshold = ci / n;
+        const localAmt = Math.max(0, Math.min(1, (plaque - threshold) * n));
+        chunk.visible = localAmt > 0.05;
+        chunk.scale.set(1.22 * (0.28 + localAmt * 0.72), 0.72 * (0.28 + localAmt * 0.72), 0.34);
+      });
+    } else {
+      to.tartarGroup.scale.setScalar(0.35 + plaque * 0.75);
+    }
+
+    const showCavity = d.hasCavity && !d.appliedFilling;
+    const showHidden = xrayActive && d.hasHiddenCavity && !d.xrayRevealed;
+    to.cavityGroup.visible = showCavity || showHidden;
+    if (showHidden) {
+      to.cavityPitMat.color.setHex(0xff2e55);
+      to.cavityRimMat.color.setHex(0xffd32a);
+    } else if (showCavity) {
+      if ((d.decayCleanProgress || 0) < 1.0) {
+        const cleanP = d.decayCleanProgress || 0;
+        to.cavityPitMat.color.setHex(0x0c0401).lerp(new THREE.Color(0xd7ccc8), cleanP);
+        to.cavityRimMat.color.setHex(0x4a1f08).lerp(new THREE.Color(0xa68a78), cleanP);
+      } else {
+        to.cavityPitMat.color.setHex(0xdce6ff);
+        to.cavityRimMat.color.setHex(0x536dfe);
+      }
+    }
+
+    // Kademeli dolgu büyütme: dolgu sürülürken (fillingProgress: 0 -> 1) çürük içi yavaşça dolar!
+    const fillP = d.appliedFilling ? 1.0 : (d.fillingProgress || 0);
+    if (fillP > 0.04) {
+      to.fillingMesh.visible = true;
+      const col = (d.appliedFilling && d.appliedFilling.color) || d.fillingTempColor || '#e86e96';
+      to.fillingMat.color.set(col);
+      to.fillingMesh.scale.set(1.06 * fillP, 0.96 * fillP, 0.48 * fillP);
+      const cured = !currentLevel.enableUvLight || (d.uvCureProgress || 0) >= 1.0;
+      to.fillingMat.roughness = cured ? 0.14 : 0.48;
+      to.uvRing.visible = !!d.appliedFilling && currentLevel.enableUvLight && (d.uvCureProgress || 0) < 1.0;
+    } else {
+      to.fillingMesh.visible = false;
+      to.uvRing.visible = false;
+    }
+
+    // Cımbızla çekerken yemek/şeker kademe kademe dişten dışarı doğru belirgin biçimde çekilir, bitince tamamen kaybolur!
+    const hasDebris = !!(d.debris && d.debris !== 'none' && !xrayActive);
+    to.debrisHolder.visible = hasDebris;
+    if (hasDebris) {
+      const pull = d.debrisPullProgress || 0;
+      const gumDir = d.isUpper ? 1 : -1;
+      to.debrisHolder.position.z = 0.118 + (to.zOff || 0) + pull * 0.34;
+      to.debrisHolder.position.y = -gumDir * 0.012 + pull * 0.14;
+      to.debrisHolder.rotation.z = Math.sin(pull * Math.PI * 6) * 0.35 * pull;
+      to.debrisHolder.scale.setScalar(1.0 + pull * 0.18);
+    } else {
+      while (to.debrisHolder.children.length > 0) to.debrisHolder.remove(to.debrisHolder.children[0]);
+    }
+
+    to.germsGroup.visible = (d.germCount || 0) > 0 && !xrayActive;
+    to.germMeshes.forEach((gm, idx) => {
+      gm.visible = idx < (d.germCount || 0);
+      if (gm.visible && idx === (d.germCount || 0) - 1) {
+        const gp = d.germPullProgress || 0;
+        gm.scale.setScalar(Math.max(0.28, 1.0 - gp * 0.68));
+      } else {
+        gm.scale.setScalar(1.0);
+      }
+    });
+
+    // Macun sıkarken kalın dalgalı 3D macun şeridi köşe azılar dahil her dişin önünde capcanlı büyür!
+    const pasteP = d.hasToothpaste ? 1.0 : (d.pasteProgress || 0);
+    to.pasteMesh.visible = pasteP > 0.05 && (d.brushProgress || 0) < 0.85 && !xrayActive;
+    if (to.pasteMesh.visible) {
+      const s = 0.25 + pasteP * 0.90;
+      to.pasteMesh.scale.set(s, s, s);
+    }
+    if (d.pasteColor) {
+      to.pasteMat.color.set(d.pasteColor);
+      to.pasteMat.emissive.set(d.pasteColor).multiplyScalar(0.22);
+    }
+
+    const foam = d.foamLevel || 0;
+    to.foamGroup.visible = foam > 0.04 && !xrayActive;
+    to.foamGroup.scale.setScalar(0.35 + foam * 0.92);
+    to.foamMat.color.setHex(appState.rainbowBrush ? 0xffd6ec : appState.goldBrush ? 0xfff4c2 : 0xffffff);
+
+    const nextOrder = getNextBracketOrder();
+    const showBraceGuide = activeToolId === 'bracePlacer' && d.needsBracket && !d.hasBracket;
+    to.orderRing.visible = showBraceGuide;
+    if (showBraceGuide) {
+      to.orderRing.material.color.setHex(d.bracketOrder === nextOrder ? 0xff2e78 : 0x8c52ff);
+      to.orderRing.scale.setScalar(d.bracketOrder === nextOrder ? 1.25 : 0.82);
+    }
+
+    if (to.targetHalo) {
+      // Sadece sıradaki İLK hedef dişte zarif rehber halkası yansın (12 dişin hepsini kalabalıklaştırmaz!)
+      const firstTarget = activeCatRig && activeCatRig.toothObjects.find((o) => toothNeedsCurrentTool(o.data));
+      to.targetHalo.visible = !!(firstTarget && firstTarget.index === to.index && activeToolId !== 'bracePlacer');
+    }
+  }
+
+  function syncAllToothVisuals() {
+    if (!activeCatRig) return;
+    activeCatRig.toothObjects.forEach(syncToothVisual);
+    rebuildOrthodonticWires();
+  }
+
+  function rebuildOrthodonticWires() {
+    if (!activeCatRig) return;
+    [{ isUpper: true, grp: activeCatRig.upperWireGroup }, { isUpper: false, grp: activeCatRig.lowerWireGroup }].forEach(({ isUpper, grp }) => {
+      while (grp.children.length > 0) grp.remove(grp.children[0]);
+      const pts = [];
+      let wireCol = 0xdce6f2;
+      activeCatRig.toothObjects.forEach((to) => {
+        if (to.data.isUpper === isUpper && to.data.hasBracket) {
+          const p = to.group.position.clone(); p.z += 0.12;
+          pts.push(p);
+          if (to.data.appliedBracketColor) wireCol = new THREE.Color(to.data.appliedBracketColor).getHex();
+        }
+      });
+      if (pts.length >= 2) {
+        const wire = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.018, 8, false),
+          new THREE.MeshStandardMaterial({ color: wireCol, metalness: 0.9, roughness: 0.15 })
+        );
+        grp.add(wire);
+      }
+    });
+  }
+
+  function updateStepProgressBar() {
+    const fillEl = document.getElementById('step-prog-fill');
+    if (!fillEl || !activeCatRig) return;
+    const ts = activeCatRig.toothObjects.map((o) => o.data);
+    let pct = 0;
+    if (activeToolId === 'tweezers') {
+      const rem = ts.filter((d) => d.debris && d.debris !== 'none').length;
+      pct = Math.max(0, 1 - rem / Math.max(1, ts.length * 0.35));
+    } else if (activeToolId === 'scaler') {
+      const avg = ts.reduce((s, d) => s + (d.plaqueLevel || 0), 0) / Math.max(1, ts.length);
+      pct = Math.max(0, 1 - avg * 2.2);
+    } else if (activeToolId === 'drill') {
+      const cavs = ts.filter((d) => d.hasCavity);
+      pct = cavs.length ? cavs.reduce((s, d) => s + (d.decayCleanProgress || 0), 0) / cavs.length : 1;
+    } else if (activeToolId === 'fillingApplicator') {
+      const cavs = ts.filter((d) => d.hasCavity);
+      pct = cavs.length ? cavs.filter((d) => !!d.appliedFilling).length / cavs.length : 1;
+    } else if (activeToolId === 'uvLight') {
+      const cavs = ts.filter((d) => d.hasCavity);
+      pct = cavs.length ? cavs.reduce((s, d) => s + (d.uvCureProgress || 0), 0) / cavs.length : 1;
+    } else if (activeToolId === 'toothpaste') {
+      pct = ts.filter((d) => !!d.hasToothpaste).length / Math.max(1, ts.length);
+    } else if (activeToolId === 'toothbrush') {
+      pct = ts.reduce((s, d) => s + (d.brushProgress || 0), 0) / Math.max(1, ts.length);
+    } else if (activeToolId === 'waterSprayer') {
+      pct = ts.filter((d) => !!d.isRinsed).length / Math.max(1, ts.length);
+    } else if (activeToolId === 'bracePlacer') {
+      const need = ts.filter((d) => d.needsBracket);
+      pct = need.length ? need.filter((d) => !!d.hasBracket).length / need.length : 1;
+    } else if (activeToolId === 'stickerPlacer') {
+      pct = 1;
+    }
+    fillEl.style.width = Math.round(Math.min(1, Math.max(0, pct)) * 100) + '%';
+  }
+
+  function reportClinicProgress() {
+    if (!activeCatRig || !currentLevel) return;
+    updateStepProgressBar();
+    if (activeToolId !== 'stickerPlacer' && !toolRetracting) {
+      const anyLeft = activeCatRig.toothObjects.some((to) => toothNeedsCurrentTool(to.data));
+      if (!anyLeft) {
+        advanceToNextStep(false);
+        return;
+      }
+    }
+    notifyFlutter({ type: 'progress', step: stepIndex + 1, totalSteps: stepQueue.length });
+  }
+
+  // ==================== SOL YAN MALZEME RAFI (DOLGU / TEL / MACUN / ETİKET) ====================
+  function buildSideShelf(toolId) {
+    const shelf = document.getElementById('side-shelf');
+    shelf.innerHTML = '';
+
+    if (toolId === 'fillingApplicator') {
+      FILLINGS.forEach((f) => {
+        const unlocked = appState.unlockedFillings.includes(f.id);
+        const div = document.createElement('div');
+        div.className = 'jar-item' + (loadedFilling && loadedFilling.id === f.id ? ' selected' : '');
+        const bg = f.rainbow ? 'linear-gradient(135deg,#ff5e99,#ffd32a,#2ed573,#45aaf2,#a55eea)' : f.color;
+        div.innerHTML = `<div class="jar-lid"></div><div class="jar-body" style="background:${bg}"></div>` + (unlocked ? '' : `<div class="jar-lock">🔒</div>`);
+        div.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          DentalAudio.ensureCtx();
+          if (!unlocked) { notifyFlutter({ type: 'openShop' }); return; }
+          const r = div.getBoundingClientRect();
+          animateScoopToSpatula(f, r.left + r.width / 2, r.top + r.height / 2);
+        });
+        shelf.appendChild(div);
+      });
+      shelf.classList.add('open');
+    } else if (toolId === 'bracePlacer') {
+      BRACKETS.forEach((b) => {
+        const unlocked = appState.unlockedBrackets.includes(b.id);
+        const div = document.createElement('div');
+        div.className = 'jar-item' + (selectedBracket.id === b.id ? ' selected' : '');
+        div.innerHTML = `<div style="font-size:26px">${b.icon}</div>` + (unlocked ? '' : `<div class="jar-lock">🔒</div>`);
+        div.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          DentalAudio.ensureCtx();
+          if (!unlocked) { notifyFlutter({ type: 'openShop' }); return; }
+          selectedBracket = b;
+          DentalAudio.playPop();
+          if (activeToolMesh && activeToolMesh.userData.tipHolder) {
+            const h = activeToolMesh.userData.tipHolder;
+            while (h.children.length) h.remove(h.children[0]);
+            h.add(CatModels3D.createBracketMesh(b.style, b.color));
+          }
+          buildSideShelf('bracePlacer');
+        });
+        shelf.appendChild(div);
+      });
+      shelf.classList.add('open');
+    } else if (toolId === 'toothpaste') {
+      PASTE_OPTIONS.forEach((p) => {
+        const unlocked = p.free || appState.rainbowPastePack;
+        const div = document.createElement('div');
+        div.className = 'jar-item' + (selectedPasteColor === p.color ? ' selected' : '');
+        const bg = p.bg || p.color;
+        div.innerHTML = `<div style="width:36px;height:36px;border-radius:50%;background:${bg};box-shadow:inset 4px 4px 8px rgba(255,255,255,0.65)"></div>` + (unlocked ? '' : `<div class="jar-lock">🔒</div>`);
+        div.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          DentalAudio.ensureCtx();
+          if (!unlocked) { notifyFlutter({ type: 'openShop' }); return; }
+          selectedPasteColor = p.color;
+          DentalAudio.playSquish();
+          if (activeToolMesh && activeToolMesh.userData.dabMat) activeToolMesh.userData.dabMat.color.set(p.color);
+          buildSideShelf('toothpaste');
+        });
+        shelf.appendChild(div);
+      });
+      shelf.classList.add('open');
+    } else if (toolId === 'stickerPlacer') {
+      // 1) Diş Mücevherleri & Stickerlar (Sürükle-Yapıştır!)
+      STICKERS.forEach((s) => {
+        const unlocked = s.free || (s.jewel ? appState.jewelPack : appState.stickersUnlocked);
+        const div = document.createElement('div');
+        div.className = 'sticker-drag-chip';
+        div.innerHTML = unlocked ? s.icon : '🔒';
+        div.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          DentalAudio.ensureCtx();
+          if (!unlocked) { notifyFlutter({ type: 'openShop' }); return; }
+          startStickerDrag(s, e.clientX, e.clientY);
+        });
+        shelf.appendChild(div);
+      });
+      // 2) Kedi Giydirme 3D Aksesuarları (Tek dokunuşla kediye tak + tam kedi bakışında poz ver!)
+      ACCESSORIES.forEach((a) => {
+        const unlocked = a.free || (appState.unlockedAccessoryIds || []).includes(a.id);
+        const equipped = appState.equippedAccessoryId === a.id;
+        const div = document.createElement('div');
+        div.className = 'jar-item' + (equipped ? ' selected' : '');
+        div.innerHTML = `<div style="font-size:24px">${a.icon}</div>` + (unlocked ? '' : `<div class="jar-lock">🔒</div>`);
+        div.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          DentalAudio.ensureCtx();
+          if (!unlocked) { notifyFlutter({ type: 'openShop' }); return; }
+          DentalAudio.playPop();
+          zoomMode = 'full';
+          notifyFlutter({ type: 'selectAccessory', accessoryId: a.id });
+        });
+        shelf.appendChild(div);
+      });
+      shelf.classList.add('open');
+    } else {
+      shelf.classList.remove('open');
+    }
+  }
+
+  function animateScoopToSpatula(filling, startX, startY) {
+    DentalAudio.playSquish();
+    const blob = document.getElementById('flying-blob');
+    blob.style.display = 'block';
+    blob.style.background = filling.rainbow
+      ? 'conic-gradient(#ff5e99,#ffd32a,#2ed573,#45aaf2,#a55eea,#ff5e99)'
+      : `radial-gradient(circle at 30% 30%, #fff, ${filling.color})`;
+    const endX = window.innerWidth * 0.68, endY = window.innerHeight * 0.56;
+    const t0 = performance.now(), dur = 340;
+    function step(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      blob.style.left = (startX + (endX - startX) * ease - 16) + 'px';
+      blob.style.top = (startY + (endY - startY) * ease - Math.sin(t * Math.PI) * 80 - 16) + 'px';
+      if (t < 1) requestAnimationFrame(step);
+      else {
+        blob.style.display = 'none';
+        loadedFilling = filling;
+        if (activeToolMesh && activeToolMesh.userData.scoop) {
+          activeToolMesh.userData.scoop.visible = true;
+          activeToolMesh.userData.scoopMat.color.set(filling.color);
+          particles.spawn(activeToolMesh.position.clone(), 'sparkle', filling.color, 12);
+        }
+        DentalAudio.playPop();
+        buildSideShelf('fillingApplicator');
+        showToast(`${filling.name} dolgusu 3D malaya aktarıldı!`);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function startStickerDrag(s, cx, cy) {
+    draggingStickerKind = s.id;
+    DentalAudio.playPop();
+    const ghost = document.getElementById('drag-sticker-ghost');
+    ghost.textContent = s.icon;
+    ghost.style.left = cx + 'px'; ghost.style.top = cy + 'px';
+    ghost.style.display = 'block';
+    if (previewStickerMesh) scene.remove(previewStickerMesh);
+    previewStickerMesh = CatModels3D.createStickerMesh(s.id);
+    previewStickerMesh.scale.setScalar(1.35);
+    previewStickerMesh.visible = false;
+    scene.add(previewStickerMesh);
+  }
+
+  function updateStickerDrag(cx, cy) {
+    if (!draggingStickerKind) return;
+    const ghost = document.getElementById('drag-sticker-ghost');
+    ghost.style.left = cx + 'px'; ghost.style.top = cy + 'px';
+    const hit = raycastTooth(cx, cy);
+    if (hit && previewStickerMesh) {
+      previewStickerTooth = hit.toothObj;
+      const wp = new THREE.Vector3();
+      hit.toothObj.stickerHolder.getWorldPosition(wp);
+      previewStickerMesh.position.copy(wp);
+      previewStickerMesh.visible = true;
+      ghost.style.opacity = '0.35';
+    } else if (previewStickerMesh) {
+      previewStickerTooth = null;
+      previewStickerMesh.visible = false;
+      ghost.style.opacity = '1.0';
+    }
+  }
+
+  function endStickerDrag() {
+    if (!draggingStickerKind) return;
+    const kind = draggingStickerKind;
+    draggingStickerKind = null;
+    document.getElementById('drag-sticker-ghost').style.display = 'none';
+    if (previewStickerMesh) { scene.remove(previewStickerMesh); previewStickerMesh = null; }
+    if (previewStickerTooth) {
+      const to = previewStickerTooth; previewStickerTooth = null;
+      while (to.stickerHolder.children.length) to.stickerHolder.remove(to.stickerHolder.children[0]);
+      to.stickerHolder.add(CatModels3D.createStickerMesh(kind));
+      DentalAudio.playPop();
+      const wp = new THREE.Vector3(); to.stickerHolder.getWorldPosition(wp);
+      particles.spawn(wp, 'sparkle', 0xffd32a, 14);
+      setCatMood('happy', 900);
+      reactionBounce = 1.0;
+    }
+  }
+
+  // ==================== RAYCASTER & TEDAVİ ETKİLEŞİMİ ====================
+  const raycaster = new THREE.Raycaster();
+  function setPointerNdc(cx, cy) {
+    pointerNdc.x = (cx / window.innerWidth) * 2 - 1;
+    pointerNdc.y = -(cy / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -1.20);
+    raycaster.ray.intersectPlane(plane, pointerWorld);
+  }
+
+  function raycastTooth(cx, cy) {
+    if (!activeCatRig) return null;
+    setPointerNdc(cx, cy);
+    // Cımbız modunda doğrudan yapışık şeker/kurabiyeye dokunulduğunda da anında algıla!
+    if (activeToolId === 'tweezers') {
+      for (const to of activeCatRig.toothObjects) {
+        if (to.debrisHolder.visible && to.debrisHolder.children.length > 0) {
+          const dhits = raycaster.intersectObjects(to.debrisHolder.children, true);
+          if (dhits.length > 0) return { toothObj: to, point: dhits[0].point };
+        }
+      }
+    }
+    // Doğrudan 3D diş minesine (enamelMesh) hassas isabet kontrolü!
+    const hits = raycaster.intersectObjects(activeCatRig.toothObjects.map((o) => o.enamelMesh), false);
+    if (hits.length > 0) {
+      return { toothObj: activeCatRig.toothObjects[hits[0].object.userData.toothIndex], point: hits[0].point };
+    }
+    // Çok dar hassas yakınlık kontrolü (işlem sadece gerçekten hedeflenen diş üzerinde çalışsın!)
+    let best = null, bestDist = activeToolId === 'germVacuum' && appState.turboVacuum ? 0.28 : 0.19;
+    const wp = new THREE.Vector3();
+    activeCatRig.toothObjects.forEach((to) => {
+      to.group.getWorldPosition(wp);
+      const d = wp.distanceTo(pointerWorld);
+      if (d < bestDist) { bestDist = d; best = { toothObj: to, point: wp.clone() }; }
+    });
+    return best;
+  }
+
+  let lastWorkTickMs = 0;
+
+  function applyActiveTool(cx, cy, isTap) {
+    if (mode !== 'clinic' || !activeCatRig || toolRetracting || activeToolId === 'stickerPlacer') return;
+    lastInteractMs = performance.now();
+    lastPointerX = cx;
+    lastPointerY = cy;
+    setPointerNdc(cx, cy);
+
+    // GERÇEKÇİ YAVAŞ DİŞÇİ TEMPOSU: Her alet saniyede ~9.5 kontrollü adım (105ms aralık) — hiçbir aşama 1 tıkta bitmez!
+    const nowTick = performance.now();
+    if (!isTap && nowTick - lastWorkTickMs < 105) return;
+    lastWorkTickMs = nowTick;
+
+    if (activeToolId === 'waterSprayer') {
+      DentalAudio.startContinuous('water');
+      if (Math.random() < 0.45) DentalAudio.playWaterDrop();
+      if (activeToolMesh && activeToolMesh.userData.waterJet) activeToolMesh.userData.waterJet.visible = true;
+    } else if (activeToolId === 'drill') {
+      DentalAudio.startContinuous('drill');
+    } else if (activeToolId === 'germVacuum') {
+      DentalAudio.startContinuous('vacuum');
+      if (activeToolMesh && activeToolMesh.userData.vortex) activeToolMesh.userData.vortex.visible = true;
+    } else if (activeToolId === 'uvLight') {
+      DentalAudio.startContinuous('uv');
+      if (activeToolMesh && activeToolMesh.userData.beam) activeToolMesh.userData.beam.visible = true;
+    }
+
+    const hit = raycastTooth(cx, cy);
+    if (!hit) {
+      activeWorkTooth = null;
+      activeWorkPoint = null;
+      return;
+    }
+    const to = hit.toothObj, d = to.data, wp = hit.point;
+    activeWorkTooth = to;
+    activeWorkPoint = wp.clone();
+
+    switch (activeToolId) {
+      case 'xrayScanner':
+        if (d.hasHiddenCavity && !d.xrayRevealed) {
+          d.xrayProgress = Math.min(1.0, (d.xrayProgress || 0) + 0.085);
+          activeWorkProgress = d.xrayProgress;
+          if (Math.random() < 0.3) DentalAudio.playXrayBeep();
+          if (d.xrayProgress >= 1.0) {
+            d.xrayRevealed = true; d.hasCavity = true;
+            DentalAudio.playXrayBeep();
+            particles.spawn(wp, 'sparkle', 0x00f0ff, 14);
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'tweezers':
+        if (d.debris && d.debris !== 'none') {
+          // Cımbızla kavrayıp dişten dışarı doğru belirgin biçimde çekme (~1.4 sn/öğe)!
+          d.debrisPullProgress = Math.min(1.0, (d.debrisPullProgress || 0) + 0.080);
+          activeWorkProgress = d.debrisPullProgress;
+          if (Math.random() < 0.25) DentalAudio.playTartarTirTir();
+          setCatMood('wince', 380);
+          if (d.debrisPullProgress >= 1.0) {
+            const pulledKind = d.debris;
+            const dWorld = new THREE.Vector3();
+            to.debrisHolder.getWorldPosition(dWorld);
+            const dm = CatModels3D.createDebrisMesh(pulledKind);
+            dm.scale.setScalar(1.35);
+            dm.position.copy(dWorld);
+            scene.add(dm);
+            // Ağızdan net ve yavaşça dışarı fırlayıp düşme animasyonu (1.35 sn — çıktığı gözle net görülür!)
+            flyingDebris3D.push({
+              mesh: dm,
+              vx: (to.index % 2 === 0 ? -1 : 1) * 1.15,
+              vy: 2.35,
+              vz: 1.65,
+              life: 1.35,
+            });
+            d.debris = 'none';
+            d.debrisPullProgress = 0;
+            to.popT = 1.0;
+            DentalAudio.playPop();
+            if (Math.random() < 0.55) DentalAudio.playMeow('ouch');
+            particles.spawn(dWorld, 'sparkle', 0xffd32a, 18);
+            setCatMood('happy', 850); reactionBounce = 0.85;
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'scaler':
+        if ((d.plaqueLevel || 0) > 0.04) {
+          DentalAudio.playTartarTirTir();
+          // Detaylı, yavaş tartar kazıma (~3.2 sn / diş — 6 koyu kahve tartar parçası kıvılcım ve parçacıkla kopar!)
+          const prevChunkCount = Math.ceil(d.plaqueLevel * 6);
+          const dec = Math.max(0.024, 0.036 / (currentLevel.plaqueToughness || 1));
+          d.plaqueLevel = Math.max(0, d.plaqueLevel - dec);
+          const newChunkCount = Math.ceil(d.plaqueLevel * 6);
+          activeWorkProgress = Math.min(1.0, 1.0 - d.plaqueLevel);
+          particles.spawn(wp, 'shard', 0x422209, newChunkCount < prevChunkCount ? 8 : 3);
+          if (newChunkCount < prevChunkCount) {
+            particles.spawn(wp, 'sparkle', 0xffeaa7, 5);
+            DentalAudio.playPop();
+          }
+          setCatMood('wince', 480);
+          if (Math.random() < 0.14) { DentalAudio.playMeow('ouch'); reactionShake = 0.35; }
+          if (d.plaqueLevel <= 0.04) {
+            d.plaqueLevel = 0; to.popT = 1.0; DentalAudio.playPop(); particles.spawn(wp, 'sparkle', 0xffffff, 18); reactionBounce = 0.7;
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'germVacuum':
+        if ((d.germCount || 0) > 0) {
+          d.germPullProgress = Math.min(1.0, (d.germPullProgress || 0) + 0.075 * (appState.turboVacuum ? 1.35 : 1.0));
+          activeWorkProgress = d.germPullProgress;
+          particles.spawn(wp, 'sparkle', 0x55efc4, 2);
+          setCatMood('tickled', 500);
+          if (d.germPullProgress >= 1.0) {
+            d.germCount = Math.max(0, d.germCount - 1);
+            d.germPullProgress = 0;
+            to.popT = 1.0;
+            DentalAudio.playPop(); particles.spawn(wp, 'sparkle', 0x5cb85c, 16);
+            if (Math.random() < 0.50) DentalAudio.playMeow('tickle');
+            if (d.germCount === 0) activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'drill':
+        if (d.hasCavity && (d.decayCleanProgress || 0) < 1.0) {
+          d.decayCleanProgress = Math.min(1.0, (d.decayCleanProgress || 0) + 0.032);
+          activeWorkProgress = d.decayCleanProgress;
+          particles.spawn(wp, 'shard', 0x5c3822, 4);
+          particles.spawn(wp, 'sparkle', 0x74b9ff, 2);
+          setCatMood('wince', 500);
+          if (Math.random() < 0.14) { DentalAudio.playMeow('ouch'); reactionShake = 0.40; }
+          if (d.decayCleanProgress >= 1.0) {
+            to.popT = 1.0;
+            DentalAudio.playPop(); particles.spawn(wp, 'sparkle', 0x74b9ff, 18); reactionBounce = 0.8;
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'fillingApplicator':
+        if (d.hasCavity && !d.appliedFilling) {
+          if (!loadedFilling) {
+            if (isTap) { DentalAudio.playOops(); showToast('Önce alttaki renkli kavanozdan dolgu macunu al!'); }
+            activeWorkTooth = null;
+            break;
+          }
+          d.fillingTempColor = loadedFilling.color;
+          d.fillingProgress = Math.min(1.0, (d.fillingProgress || 0) + 0.048);
+          activeWorkProgress = d.fillingProgress;
+          particles.spawn(wp, 'sparkle', loadedFilling.color, 3);
+          if (Math.random() < 0.25) DentalAudio.playSquish();
+          if (d.fillingProgress >= 1.0) {
+            d.appliedFilling = { id: loadedFilling.id, color: loadedFilling.color };
+            if (!currentLevel.enableUvLight) d.uvCureProgress = 1.0;
+            const col = loadedFilling.color;
+            loadedFilling = null;
+            if (activeToolMesh && activeToolMesh.userData.scoop) activeToolMesh.userData.scoop.visible = false;
+            to.popT = 1.0;
+            DentalAudio.playPop(); particles.spawn(wp, 'sparkle', col, 20);
+            setCatMood('happy', 850); reactionBounce = 0.85;
+            buildSideShelf('fillingApplicator');
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'uvLight':
+        if (d.hasCavity && d.appliedFilling && (d.uvCureProgress || 0) < 1.0) {
+          d.uvCureProgress = Math.min(1.0, (d.uvCureProgress || 0) + 0.040 * (appState.uvSpeed || 1));
+          activeWorkProgress = d.uvCureProgress;
+          particles.spawn(wp, 'sparkle', 0x26f0ff, 4);
+          if (d.uvCureProgress >= 1.0) {
+            to.popT = 1.0;
+            DentalAudio.playPop(); particles.spawn(wp, 'sparkle', 0xffffff, 18);
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'toothpaste':
+        if (!d.hasToothpaste) {
+          d.pasteColor = selectedPasteColor;
+          d.pasteProgress = Math.min(1.0, (d.pasteProgress || 0) + 0.095);
+          activeWorkProgress = d.pasteProgress;
+          if (Math.random() < 0.35) DentalAudio.playSquish();
+          particles.spawn(wp, 'bubble', selectedPasteColor, 4);
+          if (d.pasteProgress >= 1.0) {
+            d.hasToothpaste = true;
+            to.popT = 1.0;
+            DentalAudio.playPop();
+            particles.spawn(wp, 'sparkle', selectedPasteColor, 14);
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'toothbrush':
+        if ((d.brushProgress || 0) < 1.0) {
+          const step = 0.034 * (appState.brushSpeed || 1);
+          d.brushProgress = Math.min(1.0, (d.brushProgress || 0) + step);
+          d.foamLevel = Math.min(1.0, (d.foamLevel || 0) + step * 1.15);
+          activeWorkProgress = d.brushProgress;
+          DentalAudio.playBrushScrub();
+          if (appState.bubbleBrush) {
+            const rainbowCols = [0xff6b9d, 0xfed330, 0x26de81, 0x45aaf2, 0xa55eea];
+            const rc = rainbowCols[Math.floor(Math.random() * rainbowCols.length)];
+            particles.spawn(wp, 'bubble', rc, 5);
+            particles.spawn(wp, 'sparkle', 0xffd32a, 3);
+          } else {
+            particles.spawn(wp, 'bubble', appState.rainbowBrush ? 0xff9ec4 : 0xffffff, 4);
+          }
+          setCatMood('tickled', 650);
+          if (Math.random() < 0.12) DentalAudio.playMeow('tickle');
+          if (d.brushProgress >= 1.0) {
+            to.popT = 1.0;
+            DentalAudio.playPop(); particles.spawn(wp, 'sparkle', 0xffffff, 18);
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'waterSprayer':
+        if (!d.isRinsed) {
+          const step = 0.042 * (appState.sprayerSpeed || 1);
+          d.foamLevel = Math.max(0, (d.foamLevel || 0) - step);
+          activeWorkProgress = Math.min(1.0, 1.0 - d.foamLevel);
+          if (appState.butterflySprayer) {
+            const cols = [0x24c6ff, 0xff7eb3, 0xa55eea, 0x55efc4];
+            particles.spawn(wp, 'water', cols[Math.floor(Math.random() * cols.length)], 5);
+            particles.spawn(wp, 'sparkle', 0xffd32a, 3);
+          } else {
+            particles.spawn(wp, 'water', 0x24c6ff, 5);
+          }
+          setCatMood('tickled', 600);
+          if (Math.random() < 0.12) DentalAudio.playMeow('tickle');
+          if (d.foamLevel <= 0.04) {
+            d.foamLevel = 0; d.isRinsed = true;
+            to.popT = 1.0;
+            DentalAudio.playPop(); particles.spawn(wp, 'sparkle', 0x9af4ff, 20);
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'bracePlacer':
+        if (d.needsBracket && !d.hasBracket) {
+          const expected = getNextBracketOrder();
+          if (d.bracketOrder === expected) {
+            d.braceHoldProgress = Math.min(1.0, (d.braceHoldProgress || 0) + 0.085);
+            activeWorkProgress = d.braceHoldProgress;
+            if (d.braceHoldProgress >= 1.0) {
+              d.hasBracket = true;
+              const col = selectedBracket.rainbow
+                ? ['#ff5e99', '#ff9f43', '#ffd32a', '#2ed573', '#45aaf2', '#a55eea'][(d.bracketOrder - 1) % 6]
+                : selectedBracket.color;
+              d.appliedBracketColor = col;
+              to.bracketHolder.add(CatModels3D.createBracketMesh(selectedBracket.style, col));
+              to.popT = 1.0;
+              if (selectedBracket.musical) DentalAudio.playHarpChime(d.bracketOrder - 1);
+              else DentalAudio.playBraceNote(d.bracketOrder - 1);
+              particles.spawn(wp, 'sparkle', col, 20);
+              setCatMood('happy', 900); reactionBounce = 0.85;
+              activeWorkTooth = null;
+              syncAllToothVisuals();
+            }
+            reportClinicProgress();
+          } else if (isTap) {
+            mistakes++; DentalAudio.playOops(); reactionShake = 0.65;
+            activeWorkTooth = null;
+          }
+        }
+        break;
+    }
+  }
+
+  function setCatMood(m, ms) { catMood = m; moodTimer = ms / 1000; }
+  let toastTimer = null;
+  function showToast(msg, isOops) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show' + (isOops ? ' oops' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.classList.remove('show'); }, 2400);
+  }
+
+  function triggerFinishClinic() {
+    if (treatmentCompletedSent) return;
+    treatmentCompletedSent = true;
+    DentalAudio.playVictory();
+    DentalAudio.playPurr();
+    const elapsedSeconds = Math.max(1, Math.round((performance.now() - startTimeMs) / 1000));
+    notifyFlutter({ type: 'finishClinic', elapsedSeconds, mistakes });
+  }
+
+  // ==================== DOKUNMA / SÜRÜKLEME ====================
+  let waitingDragStartX = 0, waitingDidScroll = false;
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    DentalAudio.ensureCtx();
+    isPointerDown = true;
+    if (mode === 'waiting') { waitingDragStartX = e.clientX; waitingDidScroll = false; }
+    else if (mode === 'clinic') applyActiveTool(e.clientX, e.clientY, true);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (draggingStickerKind) { updateStickerDrag(e.clientX, e.clientY); return; }
+    setPointerNdc(e.clientX, e.clientY);
+    if (!isPointerDown) return;
+    if (mode === 'waiting') {
+      const dx = e.clientX - waitingDragStartX;
+      if (Math.abs(dx) > 6) waitingDidScroll = true;
+      waitingTargetScrollX -= dx * 0.015;
+      waitingDragStartX = e.clientX;
+      const minX = CAT_SPACING * 0.95;
+      const maxX = Math.max(minX, ((appState.cats.length || 10) - 2.0) * CAT_SPACING);
+      waitingTargetScrollX = Math.max(minX, Math.min(maxX, waitingTargetScrollX));
+    } else if (mode === 'clinic') {
+      applyActiveTool(e.clientX, e.clientY, false);
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (draggingStickerKind) { endStickerDrag(); return; }
+    if (mode === 'waiting' && isPointerDown && !waitingDidScroll) {
+      setPointerNdc(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(waitingGroup.children, true);
+      for (const h of hits) {
+        if (h.object.userData && h.object.userData.waitingCatId) {
+          const catId = h.object.userData.waitingCatId;
+          const wc = waitingCats.find((c) => c.cat.id === catId);
+          if (wc) { wc.jumpT = 1.0; DentalAudio.playMeow(); notifyFlutter({ type: 'tapWaitingCat', catId }); }
+          break;
+        }
+      }
+    }
+    isPointerDown = false;
+    activeWorkTooth = null;
+    activeWorkPoint = null;
+    DentalAudio.stopContinuous();
+    if (activeToolMesh && !qaForceSpray) {
+      if (activeToolMesh.userData.waterJet) activeToolMesh.userData.waterJet.visible = false;
+      if (activeToolMesh.userData.vortex) activeToolMesh.userData.vortex.visible = false;
+      if (activeToolMesh.userData.beam) activeToolMesh.userData.beam.visible = false;
+    }
+  });
+
+  document.getElementById('finish-btn').addEventListener('click', triggerFinishClinic);
+
+  // ==================== 60 FPS GERÇEK 3D ANİMASYON DÖNGÜSÜ ====================
+  const clock = new THREE.Clock();
+  let tAccum = 0;
+  const projVec = new THREE.Vector3();
+  const gazeCurrent = new THREE.Vector3(0, -0.4, 2.4);
+  let headPosCur = new THREE.Vector3(0, 0, 0);
+  let headRotZCur = 0;
+  let tickleBlend = 0;
+  let winceBlend = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, clock.getDelta());
+    tAccum += dt;
+
+    if (mode === 'waiting') {
+      const waitScale = Math.max(1.0, 0.94 / Math.max(0.36, camera.aspect));
+      waitingScrollX += (waitingTargetScrollX - waitingScrollX) * Math.min(1, dt * 6);
+      camera.position.lerp(new THREE.Vector3(waitingScrollX, 0.28, 9.0 * waitScale), dt * 4.5);
+      camera.lookAt(waitingScrollX, -0.46, 0);
+      flexCable.mesh.visible = false;
+      dentalSpotLight.intensity = 0.0;
+
+      waitingCats.forEach((wc) => {
+        const ph = tAccum * 0.95 + wc.idx * 1.1;
+        wc.rig.headGroup.position.y = Math.sin(ph) * 0.025 + Math.sin(wc.jumpT * Math.PI) * 0.24;
+        wc.rig.headGroup.rotation.y = Math.sin(ph * 0.55) * 0.10;
+        wc.rig.headGroup.rotation.z = Math.cos(ph * 0.45) * 0.025;
+        wc.rig.lowerJawPivot.rotation.x = wc.jumpT > 0.1 ? 0.25 : 0.0;
+        if (wc.rig.tailPivot) wc.rig.tailPivot.rotation.y = Math.sin(ph * 0.85) * 0.24;
+        if (wc.jumpT > 0) wc.jumpT = Math.max(0, wc.jumpT - dt * 1.6);
+
+        const blinkCycle = (tAccum * 0.28 + wc.idx * 0.23) % 1.0;
+        const blink = blinkCycle > 0.88 ? Math.sin(((blinkCycle - 0.88) / 0.12) * Math.PI) : 0;
+        wc.rig.eyelids.forEach((lidObj) => {
+          const targetClose = Math.min(1.0, lidObj.baseClose + blink * (1.0 - lidObj.baseClose));
+          lidObj.curClose = (lidObj.curClose === undefined ? targetClose : lidObj.curClose) + (targetClose - (lidObj.curClose === undefined ? targetClose : lidObj.curClose)) * Math.min(1, dt * 6);
+          lidObj.mesh.rotation.x = -Math.PI * 0.56 + lidObj.curClose * Math.PI * 0.58;
+        });
+        wc.rig.ears.forEach((e, ei) => {
+          const gentleSw = Math.sin(ph * 0.9 + ei * 1.7) * 0.03 * e.side;
+          e.pivot.rotation.z = e.baseZ + gentleSw;
+        });
+        if (wc.lockMesh) {
+          wc.lockMesh.rotation.y = Math.sin(tAccum * 1.2 + wc.idx) * 0.35;
+          wc.lockMesh.position.y = -0.45 + Math.sin(tAccum * 1.8 + wc.idx) * 0.04;
+        }
+      });
+    } else if (mode === 'clinic' && activeCatRig) {
+      // 1) KEDİNİN DİŞÇİ KOLTUĞUNA ZIPLAMASI & OTURMASI + ÜST DİŞÇİ LAMBASININ AĞZA IŞIK TUTMASI!
+      if (sitAnimT < 1.0) {
+        sitAnimT = Math.min(1.0, sitAnimT + dt * 0.72);
+        const easeSit = 1 - Math.pow(1 - sitAnimT, 3);
+        const hopY = Math.sin(sitAnimT * Math.PI) * 0.48;
+        const settleSquash = sitAnimT > 0.78 ? Math.sin(((sitAnimT - 0.78) / 0.22) * Math.PI) * 0.06 : 0;
+        activeCatRig.root.position.set(-2.55 * (1 - easeSit), hopY - (1 - easeSit) * 0.25 - settleSquash * 0.5, 0.2 * (1 - easeSit));
+        activeCatRig.root.rotation.y = 0.65 * (1 - easeSit);
+        activeCatRig.root.scale.set(1 + settleSquash * 0.5, 1 - settleSquash, 1 + settleSquash * 0.5);
+      } else {
+        activeCatRig.root.position.set(0, 0, 0);
+        activeCatRig.root.rotation.y = 0;
+        activeCatRig.root.scale.set(1, 1, 1);
+      }
+
+      // Dişçi lambası koltuğa oturunca yumuşakça aşağı inip ağza parlak sıcak ışık tutar!
+      const lampOn = Math.max(0, Math.min(1, (sitAnimT - 0.55) / 0.45));
+      dentalLampGroup.position.y = (1 - lampOn) * 1.4;
+      dentalSpotLight.intensity = lampOn * 2.35;
+      lampBeamMat.opacity = zoomMode === 'mouth' && clinicZoomProgress > 0.7 ? 0.035 * lampOn : 0.11 * lampOn;
+
+      // 2) Kedi koltuğa oturup lamba yandıktan sonra kamera ağıza yumuşakça makro yakınlaşır!
+      if (sitAnimT >= 0.78) {
+        clinicZoomProgress = Math.min(1.0, clinicZoomProgress + dt * 1.15);
+      }
+      const easeZoom = 1 - Math.pow(1 - clinicZoomProgress, 3);
+      const aspectScale = Math.max(1.0, 0.72 / Math.max(0.36, camera.aspect));
+      const mouthZ = 3.55 * aspectScale;
+      const fullZ = 7.45 * aspectScale;
+      const targetZ = zoomMode === 'full' ? fullZ : (fullZ + (mouthZ - fullZ) * easeZoom);
+      const targetY = zoomMode === 'full' ? -0.30 : -0.35;
+      const lookY = zoomMode === 'full' ? -0.58 : -0.40;
+
+      // Parmağı dişin üstünde sabit tutarken de sakin ve sürekli gerçekçi dişçi işlemi devam eder!
+      if (isPointerDown && !toolRetracting && activeToolId !== 'stickerPlacer') {
+        applyActiveTool(lastPointerX, lastPointerY, false);
+      }
+
+      // 3D derinlik hissi için aktif diş yönüne sakin ve yumuşak paralaks kamerası
+      const focusX = activeWorkPoint ? activeWorkPoint.x * 0.16 : pointerNdc.x * 0.07;
+      const focusY = activeWorkPoint ? (activeWorkPoint.y + 0.45) * 0.10 : pointerNdc.y * 0.04;
+      camera.position.lerp(new THREE.Vector3(focusX, targetY + focusY, targetZ), dt * 3.0);
+      camera.lookAt(focusX * 0.25, lookY, 0.46);
+
+      jawCurrent += (jawTarget - jawCurrent) * Math.min(1, dt * 3.5);
+      activeCatRig.lowerJawPivot.rotation.x = jawCurrent;
+
+      // ÇOCUK DOSTU SAKİN, YUMUŞAK VE SEVGİ DOLU KEDİ TEPKİLERİ (Ani sarsılma veya ürkütücü hızlı hareket YOK!)
+      const breath = Math.sin(tAccum * 1.35);
+      const isTickled = (catMood === 'tickled');
+      const isWincing = (catMood === 'wince');
+      tickleBlend += ((isTickled ? 1 : 0) - tickleBlend) * Math.min(1, dt * 3.2);
+      winceBlend += ((isWincing ? 1 : 0) - winceBlend) * Math.min(1, dt * 3.0);
+
+      const softTickle = Math.sin(tAccum * 4.2) * 0.014 * tickleBlend;
+
+      activeCatRig.torsoGroup.scale.set(
+        1 + breath * 0.012 + Math.abs(softTickle) * 0.25,
+        1 + breath * 0.016,
+        1 + breath * 0.012
+      );
+      if (activeCatRig.tailPivot) {
+        activeCatRig.tailPivot.rotation.y = Math.sin(tAccum * (1.1 + tickleBlend * 1.2)) * (0.24 + tickleBlend * 0.10);
+      }
+      if (activeCatRig.uvulaMesh) {
+        activeCatRig.uvulaMesh.rotation.z = Math.sin(tAccum * (1.8 + tickleBlend * 1.1)) * 0.08;
+      }
+
+      let shakeX = 0, bounceY = 0;
+      if (reactionShake > 0) {
+        shakeX = Math.sin(reactionShake * Math.PI * 2) * 0.032 * reactionShake;
+        reactionShake = Math.max(0, reactionShake - dt * 1.1);
+      }
+      if (reactionBounce > 0) {
+        bounceY = Math.sin(reactionBounce * Math.PI) * 0.052;
+        reactionBounce = Math.max(0, reactionBounce - dt * 1.25);
+      }
+
+      const targetHeadPos = new THREE.Vector3(
+        shakeX + softTickle * 0.7,
+        breath * 0.012 + bounceY + winceBlend * 0.016,
+        -winceBlend * 0.024
+      );
+      headPosCur.lerp(targetHeadPos, Math.min(1, dt * 3.8));
+      activeCatRig.headGroup.position.copy(headPosCur);
+
+      const targetRotZ = softTickle * 1.2;
+      headRotZCur += (targetRotZ - headRotZCur) * Math.min(1, dt * 3.5);
+      activeCatRig.headGroup.rotation.z = headRotZCur;
+      activeCatRig.headGroup.rotation.y += (pointerNdc.x * 0.065 - activeCatRig.headGroup.rotation.y) * Math.min(1, dt * 2.4);
+      activeCatRig.headGroup.rotation.x += (-pointerNdc.y * 0.035 - winceBlend * 0.025 - activeCatRig.headGroup.rotation.x) * Math.min(1, dt * 2.4);
+
+      // 3D Küresel Gözler ALETİ YUMUŞAK VE SAKİN ŞEKİLDE TAKİP EDER (Ani sıçrama yok!)
+      const rawGaze = activeToolMesh
+        ? new THREE.Vector3(activeToolMesh.position.x * 1.35, activeToolMesh.position.y * 1.15 + 0.18, activeToolMesh.position.z + 0.90)
+        : new THREE.Vector3(pointerWorld.x * 1.0, pointerWorld.y * 0.9, pointerWorld.z + 1.1);
+      gazeCurrent.lerp(rawGaze, Math.min(1, dt * 3.4));
+      activeCatRig.eyes.forEach((eyePivot) => {
+        eyePivot.lookAt(gazeCurrent);
+      });
+
+      // YUMUŞAK, SAKİN VE DOĞAL GÖZ KIRPMA (~3.2 sn'de bir yavaşça kapanıp açılır, kademeli kısılır!)
+      if (moodTimer > 0) { moodTimer -= dt; if (moodTimer <= 0) catMood = 'curious'; }
+      const blinkCycle = (tAccum * 0.31) % 1.0;
+      const blink = blinkCycle > 0.88 ? Math.sin(((blinkCycle - 0.88) / 0.12) * Math.PI) : 0;
+      activeCatRig.eyelids.forEach((lidObj) => {
+        let targetClose = Math.min(1.0, lidObj.baseClose + blink * (1.0 - lidObj.baseClose));
+        if (winceBlend > 0.05) targetClose = Math.max(targetClose, 0.56 * winceBlend);
+        if (tickleBlend > 0.05) targetClose = Math.max(targetClose, (0.48 + Math.sin(tAccum * 4.5) * 0.06) * tickleBlend);
+        if (catMood === 'happy') targetClose = Math.max(targetClose, 0.42);
+        const prev = lidObj.curClose === undefined ? targetClose : lidObj.curClose;
+        lidObj.curClose = prev + (targetClose - prev) * Math.min(1, dt * 6.0);
+        lidObj.mesh.rotation.x = -Math.PI * 0.56 + lidObj.curClose * Math.PI * 0.58;
+      });
+
+      // Kulaklar yumuşakça ve sakin şekilde hafifçe eğilir (ani seğirme yok!)
+      const targetEarTilt = winceBlend * 0.14 + Math.sin(tAccum * 3.6) * 0.04 * tickleBlend;
+      activeCatRig.ears.forEach((e, idx) => {
+        const gentleSway = Math.sin(tAccum * 1.2 + idx * 1.6) * 0.025;
+        const goalZ = e.baseZ - e.side * (targetEarTilt + gentleSway);
+        e.pivot.rotation.z += (goalZ - e.pivot.rotation.z) * Math.min(1, dt * 4.2);
+      });
+
+      activeCatRig.tongueMesh.position.x = Math.sin(tAccum * (1.5 + tickleBlend * 1.4)) * 0.025;
+      activeCatRig.tongueMesh.position.y = -0.15 + Math.cos(tAccum * (1.8 + tickleBlend * 1.5)) * 0.010;
+
+      activeCatRig.toothObjects.forEach((to) => {
+        // İşlemi biten dişin etkileyici elastik 3D parıltı zıplaması!
+        if (to.popT > 0) {
+          to.popT = Math.max(0, to.popT - dt * 2.4);
+          const popScale = (to.baseScale || 0.9) * (1.0 + Math.sin(to.popT * Math.PI) * 0.24);
+          to.group.scale.setScalar(popScale);
+        } else {
+          to.group.scale.setScalar(to.baseScale || 0.9);
+        }
+        to.germMeshes.forEach((gm, gi) => {
+          if (!gm.visible) return;
+          const spd = Math.max(1, (currentLevel && currentLevel.germSpeed) || 1);
+          gm.position.x = Math.cos(tAccum * 4.2 * spd + to.index + gi * 2) * 0.05;
+          gm.position.y = Math.sin(tAccum * 5.5 * spd + to.index + gi) * 0.04;
+          gm.rotation.z = tAccum * 3;
+        });
+        if (to.uvRing.visible) to.uvRing.rotation.z = tAccum * 3;
+        if (to.targetHalo && to.targetHalo.visible) to.targetHalo.scale.setScalar(0.92 + Math.sin(tAccum * 6.5 + to.index) * 0.14);
+      });
+
+      // GERÇEKÇİ AĞIRBAŞLI VE YAVAŞLATILMIŞ 3D DİŞÇİ ALETİ ÇALIŞMA ANİMASYONLARI!
+      if (activeToolMesh) {
+        if (toolRetracting) toolSlideT = Math.max(0, toolSlideT - dt * 1.8);
+        else if (sitAnimT >= 0.88) toolSlideT = Math.min(1, toolSlideT + dt * 1.5);
+        const slideEase = 1 - Math.pow(1 - toolSlideT, 3);
+        const offscreenX = 1.8;
+        const restPos = new THREE.Vector3(0.14 + (1 - slideEase) * offscreenX, -0.66 + Math.sin(tAccum * 1.6) * 0.018, 1.36);
+        // Çalışırken aletin ucu doğrudan işlem yapılan 3D DİŞİN YÜZEYİNE temas eder!
+        const contactPt = activeWorkPoint ? activeWorkPoint.clone().add(new THREE.Vector3(0.10, 0.01, 0.14)) : pointerWorld.clone().add(new THREE.Vector3(0.08, 0.02, 0.14));
+        let targetPos = (isPointerDown && !toolRetracting) ? contactPt : restPos;
+
+        const working = isPointerDown || qaForceSpray;
+        // Gerçek bir dişçi gibi sakin, ağırbaşlı, net izlenebilir hareket hızları!
+        if (working && activeToolId === 'toothbrush') {
+          targetPos = targetPos.clone().add(new THREE.Vector3(Math.cos(tAccum * 7.2) * 0.068, Math.sin(tAccum * 7.2) * 0.042, 0));
+        } else if (working && activeToolId === 'scaler') {
+          targetPos = targetPos.clone().add(new THREE.Vector3(Math.sin(tAccum * 14) * 0.024, Math.cos(tAccum * 14) * 0.016, 0));
+        } else if (working && activeToolId === 'drill') {
+          targetPos = targetPos.clone().add(new THREE.Vector3(Math.sin(tAccum * 22) * 0.011, Math.cos(tAccum * 24) * 0.011, 0));
+        } else if (working && activeToolId === 'tweezers') {
+          targetPos = targetPos.clone().add(new THREE.Vector3(Math.sin(tAccum * 8) * 0.018, Math.cos(tAccum * 8) * 0.012, 0.04));
+        }
+        activeToolMesh.position.lerp(targetPos, dt * 7.5);
+
+        if (activeToolId === 'tweezers' && activeToolMesh.userData.arms) {
+          const pinch = working ? 0.10 + Math.abs(Math.sin(tAccum * 5)) * 0.06 : 0;
+          activeToolMesh.userData.arms[0].rotation.z = -0.18 + pinch;
+          activeToolMesh.userData.arms[1].rotation.z = 0.18 - pinch;
+        }
+        if (activeToolId === 'drill' && activeToolMesh.userData.bur) {
+          activeToolMesh.userData.bur.rotation.x += (working ? 24 : 4) * dt;
+        }
+        if (activeToolId === 'toothpaste') {
+          const sq = working ? 0.88 + Math.sin(tAccum * 6.5) * 0.06 : 1.0;
+          activeToolMesh.scale.set(0.42, 0.42 * sq, 0.42 * (2.0 - sq));
+        } else {
+          activeToolMesh.scale.setScalar(0.42);
+        }
+        if (activeToolId === 'toothbrush' && working) {
+          activeToolMesh.rotation.z = -0.12 + Math.sin(tAccum * 7.2) * 0.18;
+          activeToolMesh.rotation.y = -0.14 + Math.cos(tAccum * 6.5) * 0.10;
+        } else if (activeToolId === 'scaler' && working) {
+          activeToolMesh.rotation.z = -0.12 + Math.sin(tAccum * 14) * 0.08;
+        } else if (activeToolId === 'fillingApplicator' && working) {
+          activeToolMesh.rotation.z = -0.24 + Math.sin(tAccum * 5.5) * 0.08;
+        } else {
+          activeToolMesh.rotation.z = -0.12;
+          activeToolMesh.rotation.y = -0.14;
+        }
+        if (activeToolId === 'germVacuum' && activeToolMesh.userData.vortex && working) {
+          activeToolMesh.userData.vortex.rotation.x += 7 * dt;
+        }
+        if (activeToolId === 'waterSprayer' && activeToolMesh.userData.waterJet) {
+          activeToolMesh.userData.waterJet.visible = working;
+          if (working) {
+            activeToolMesh.userData.waterJet.rotation.x += 8 * dt;
+            const pulse = 0.92 + Math.sin(tAccum * 10) * 0.09;
+            activeToolMesh.userData.waterJet.scale.set(1.0, pulse, pulse);
+            const tipPos = activeToolMesh.position.clone().add(new THREE.Vector3(-0.24, 0, 0));
+            particles.spawn(tipPos, 'water', 0x24c6ff, 2);
+          }
+        }
+        flexCable.update(activeToolMesh, tAccum);
+      } else {
+        flexCable.mesh.visible = false;
+      }
+
+      // 3-4 Yaş Hareketli Beyaz Rehber Eli (👆) — 1.2 sn duraksayınca tam hedef 3D dişin ekran konumuna gelir!
+      const handEl = document.getElementById('hand-guide');
+      const idleSec = (performance.now() - lastInteractMs) / 1000;
+      const showHand = !isPointerDown && !toolRetracting && !qaForceSpray && activeToolId !== 'stickerPlacer' && idleSec > 1.2;
+      if (showHand) {
+        const targetTo = activeCatRig.toothObjects.find((to) => toothNeedsCurrentTool(to.data));
+        if (targetTo) {
+          targetTo.group.getWorldPosition(projVec);
+          projVec.project(camera);
+          const sx = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+          const sy = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+          const bob = Math.sin(tAccum * 5) * 10;
+          handEl.style.left = (sx + 10 + bob * 0.5) + 'px';
+          handEl.style.top = (sy + 14 + bob) + 'px';
+          handEl.style.display = 'block';
+        } else {
+          handEl.style.display = 'none';
+        }
+      } else {
+        handEl.style.display = 'none';
+      }
+    }
+
+    for (let i = flyingDebris3D.length - 1; i >= 0; i--) {
+      const f = flyingDebris3D[i];
+      f.vy -= 9.5 * dt;
+      f.mesh.position.x += f.vx * dt; f.mesh.position.y += f.vy * dt; f.mesh.position.z += f.vz * dt;
+      f.mesh.rotation.x += 9 * dt; f.mesh.rotation.y += 8 * dt;
+      f.life -= dt;
+      if (f.life <= 0) { scene.remove(f.mesh); flyingDebris3D.splice(i, 1); }
+    }
+
+    particles.update(dt);
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ==================== FLUTTER BRIDGE API ====================
+  window.Pati3D = {
+    syncAppState: function (jsonStr) {
+      const data = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      appState = Object.assign({}, appState, data);
+      DentalAudio.setSettings(appState.sfxEnabled, appState.musicEnabled);
+      applyClinicTheme(appState.equippedThemeId || 'theme_classic');
+      if (activeCatRig && activeCatRig.accessorySlot) {
+        while (activeCatRig.accessorySlot.children.length > 0) {
+          activeCatRig.accessorySlot.remove(activeCatRig.accessorySlot.children[0]);
+        }
+        if (appState.equippedAccessoryId && appState.equippedAccessoryId !== 'none') {
+          activeCatRig.accessorySlot.add(CatModels3D.buildAccessoryMesh(appState.equippedAccessoryId));
+        }
+      }
+      if (mode === 'waiting') buildWaitingRoom();
+      else if (activeToolId) buildSideShelf(activeToolId);
+    },
+    startClinic: function (jsonStr) {
+      loadClinicSession(typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr);
+    },
+    goWaiting: function () { returnToWaitingRoom(); },
+    toggleZoom: function () {
+      DentalAudio.playPop();
+      zoomMode = (zoomMode === 'mouth') ? 'full' : 'mouth';
+    },
+    restartClinic: function () {
+      DentalAudio.playPop();
+      if (lastSessionPayload) loadClinicSession(lastSessionPayload);
+    },
+    skipStep: function () {
+      DentalAudio.playPop();
+      advanceToNextStep(true);
+    },
+    qaJumpTool: function (toolId) {
+      const idx = stepQueue.indexOf(toolId);
+      if (idx >= 0) {
+        stepIndex = idx;
+        sitAnimT = 1.0;
+        clinicZoomProgress = 1.0;
+        dentalSpotLight.intensity = 2.35;
+        jawCurrent = 0.62; jawTarget = 0.62;
+        if (toolId === 'toothpaste' && activeCatRig) {
+          activeCatRig.toothObjects.forEach((to, idx) => {
+            to.data.debris = 'none'; to.data.plaqueLevel = 0; to.data.germCount = 0;
+            if (idx === 0 || idx === 5 || idx === 6 || idx === 11) {
+              to.data.hasToothpaste = true; to.data.pasteColor = selectedPasteColor;
+            }
+          });
+        }
+        if (toolId === 'waterSprayer' && activeCatRig) {
+          activeCatRig.toothObjects.forEach((to, idx) => {
+            to.data.debris = 'none'; to.data.plaqueLevel = 0; to.data.germCount = 0;
+            to.data.hasToothpaste = true; to.data.brushProgress = 1.0;
+            to.data.foamLevel = idx % 2 === 0 ? 0.55 : 0.0;
+            to.data.isRinsed = idx % 2 !== 0;
+          });
+          qaForceSpray = true;
+        }
+        equipCurrentStepTool();
+        toolSlideT = 1.0;
+        lastInteractMs = performance.now() - 3000;
+      }
+    },
+  };
+
+  notifyFlutter({ type: 'ready' });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+name: pati_discisi
+description: Sevimli kedilerin dişlerini tedavi ettiğin, renkli dolgular ve diş telleri taktığın mobil çocuk dişçisi oyunu.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  shared_preferences: ^2.3.2
+  audioplayers: ^6.1.0
+  webview_flutter: ^4.10.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/3d/

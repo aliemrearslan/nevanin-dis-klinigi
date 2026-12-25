@@ -1,0 +1,12 @@
+{
+  "dart.flutterSdkPath": "/Users/emrearslan/Desktop/flutter",
+  "dart.env": {
+    "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/emrearslan/Desktop/flutter/bin"
+  },
+  "terminal.integrated.env.osx": {
+    "PATH": "/opt/homebrew/bin:/usr/local/bin:/Users/emrearslan/Desktop/flutter/bin:${env:PATH}"
+  },
+  "editor.formatOnSave": false,
+  "editor.codeActionsOnSave": {},
+  "dart.previewFlutterUiGuides": true
+}

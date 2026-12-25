@@ -1,0 +1,413 @@
+// 11 Adet Tamamen Farklı Siluetli Gerçek 3D PBR Dişçi Aleti (Cımbız, Fırça, Su Spreyi, Matkap, Tartar, Vakum, Mala, UV, Macun, Tel, Röntgen)
+// + Gerçek Zamanlı Esnek 3D Kırmızı Dişçi Kablosu + 3D Basınçlı Su Jeti & Sıçrama Parçacıkları
+window.Tools3D = (function () {
+  function buildToolMesh(toolId, opts) {
+    const grp = new THREE.Group();
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeaf2fa, metalness: 0.92, roughness: 0.14 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x5c6b7a, metalness: 0.82, roughness: 0.25 });
+
+    // Tüm aletlerin çalışma ucu (0, 0, 0) noktasındadır; gövde SAĞA (+X) doğru uzanır,
+    // arka ucundaki cableAnchor noktasından esnek 3D kırmızı dişçi kablosu bağlanır!
+    let anchorX = 1.45;
+
+    if (toolId === 'tweezers') {
+      // 3D CIMBIZ: Parlak çelik açık V-çatal kollar (çalışırken kıskaç gibi açılıp kapanır!) + turuncu ergonomik sap
+      const gripMat = new THREE.MeshPhysicalMaterial({ color: 0xff8c2b, roughness: 0.30, clearcoat: 0.65 });
+      const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.045, 0.06), chromeMat);
+      arm1.position.set(0.45, 0.11, 0);
+      arm1.rotation.z = -0.18;
+      const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.045, 0.06), chromeMat);
+      arm2.position.set(0.45, -0.11, 0);
+      arm2.rotation.z = 0.18;
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.18, 16), chromeMat);
+      collar.rotation.z = Math.PI * 0.5;
+      collar.position.set(0.96, 0, 0);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.72, 18), gripMat);
+      handle.rotation.z = Math.PI * 0.5;
+      handle.position.set(1.38, 0, 0);
+      grp.add(arm1, arm2, collar, handle);
+      grp.userData.arms = [arm1, arm2];
+      anchorX = 1.72;
+    } else if (toolId === 'toothbrush') {
+      // 3D DİŞ FIRÇASI: Uzun fırça sapı + geniş başlık + 15 adet belirgin 3D kıl demeti (asla cımbıza benzemez!)
+      const isGold = !!(opts && opts.goldBrush);
+      const isRainbow = !!(opts && opts.rainbowBrush);
+      const handleMat = isGold
+        ? new THREE.MeshStandardMaterial({ color: 0xffc312, metalness: 0.88, roughness: 0.16 })
+        : isRainbow
+          ? new THREE.MeshPhysicalMaterial({ color: 0xff5e99, roughness: 0.18, clearcoat: 1.0 })
+          : new THREE.MeshPhysicalMaterial({ color: 0x1e88e5, roughness: 0.22, clearcoat: 0.88 });
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.10, 0.22), handleMat);
+      head.position.set(0.24, 0.12, 0);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.60, 14), handleMat);
+      neck.rotation.z = Math.PI * 0.5;
+      neck.position.set(0.76, 0.10, 0);
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.75, 18), handleMat);
+      grip.rotation.z = Math.PI * 0.5;
+      grip.position.set(1.40, 0.08, 0);
+      grp.add(head, neck, grip);
+
+      // Belirgin çıkıntılı 3D fırça kılları!
+      const bCols = isRainbow
+        ? [0xff5e99, 0xffd32a, 0x2ed573, 0x45aaf2, 0xa55eea]
+        : [0xffffff, 0x80e8ff, 0xffffff, 0x80e8ff, 0xffffff];
+      for (let i = 0; i < 5; i++) {
+        const bMat = new THREE.MeshStandardMaterial({ color: bCols[i], roughness: 0.55 });
+        const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.22, 0.18), bMat);
+        tuft.position.set(0.02 + i * 0.105, -0.02, 0);
+        grp.add(tuft);
+      }
+      anchorX = 1.75;
+    } else if (toolId === 'waterSprayer') {
+      // 3D BASINÇLI SU SPREYİ: Örnek ekranlardaki gibi gümüş-mavi başlık + çok belirgin mavi 3D su jeti konisi!
+      const nozzleTip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.075, 0.36, 16),
+        new THREE.MeshPhysicalMaterial({ color: 0x38c6ff, roughness: 0.15, clearcoat: 1.0 })
+      );
+      nozzleTip.rotation.z = Math.PI * 0.5;
+      nozzleTip.position.set(0.18, 0, 0);
+
+      const midCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.13, 0.16, 0.44, 20),
+        new THREE.MeshStandardMaterial({ color: 0x9db7c9, metalness: 0.72, roughness: 0.22 })
+      );
+      midCyl.rotation.z = Math.PI * 0.5;
+      midCyl.position.set(0.56, 0, 0);
+
+      const backRing = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.20, 22), chromeMat);
+      backRing.rotation.z = Math.PI * 0.5;
+      backRing.position.set(0.86, 0, 0);
+
+      // ÇOK BELİRGİN ÇİFT KATMANLI BASINÇLI 3D SU JETİ + SİS HALKASI!
+      const jetGroup = new THREE.Group();
+      const jetCore = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14, 1.35, 18, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xe6fbff,
+          transparent: true,
+          opacity: 0.92,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      jetCore.rotation.z = -Math.PI * 0.5;
+      jetCore.position.set(-0.68, 0, 0);
+
+      const jetOuter = new THREE.Mesh(
+        new THREE.ConeGeometry(0.36, 1.48, 22, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0x00c8ff,
+          transparent: true,
+          opacity: 0.54,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      jetOuter.rotation.z = -Math.PI * 0.5;
+      jetOuter.position.set(-0.74, 0, 0);
+
+      const splashRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.22, 0.04, 10, 22),
+        new THREE.MeshBasicMaterial({ color: 0x9af4ff, transparent: true, opacity: 0.78 })
+      );
+      splashRing.rotation.y = Math.PI * 0.5;
+      splashRing.position.set(-1.12, 0, 0);
+
+      jetGroup.add(jetCore, jetOuter, splashRing);
+      jetGroup.visible = false;
+      grp.add(nozzleTip, midCyl, backRing, jetGroup);
+      grp.userData.waterJet = jetGroup;
+      anchorX = 0.96;
+    } else if (toolId === 'scaler') {
+      // 3D TARTAR KAZIYICI: İnce kıvrımlı paslanmaz çelik kanca uç + turkuaz kalem gövde
+      const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x00bfa5, roughness: 0.22, clearcoat: 0.85 });
+      const hookCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0, -0.10, 0),
+        new THREE.Vector3(0.10, 0.14, 0),
+        new THREE.Vector3(0.55, 0.0, 0)
+      );
+      const hook = new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 14, 0.028, 10, false), chromeMat);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.10, 0.24, 14), chromeMat);
+      collar.rotation.z = Math.PI * 0.5;
+      collar.position.set(0.66, 0, 0);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.115, 0.85, 18), bodyMat);
+      handle.rotation.z = Math.PI * 0.5;
+      handle.position.set(1.18, 0, 0);
+      grp.add(hook, collar, handle);
+      anchorX = 1.58;
+    } else if (toolId === 'germVacuum') {
+      // 3D MİKROP VAKUMU: Şeffaf mavi huni ağız + mor gövde + dönen 3D emiş girdabı
+      const turbo = !!(opts && opts.turboVacuum);
+      const nozzle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.11, 0.44, 20, 1, true),
+        new THREE.MeshPhysicalMaterial({ color: 0x00e5ff, roughness: 0.1, transparent: true, opacity: 0.78, clearcoat: 1.0 })
+      );
+      nozzle.rotation.z = Math.PI * 0.5;
+      nozzle.position.set(0.22, 0, 0);
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.18, 0.85, 20),
+        new THREE.MeshPhysicalMaterial({ color: turbo ? 0xff5e99 : 0x8c52ff, roughness: 0.22, clearcoat: 0.88 })
+      );
+      body.rotation.z = Math.PI * 0.5;
+      body.position.set(0.84, 0, 0);
+      const vortex = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.16 + i * 0.08, 0.018, 8, 20, Math.PI * 1.4),
+          new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.82 - i * 0.18 })
+        );
+        ring.rotation.y = Math.PI * 0.5;
+        ring.position.x = -0.06 - i * 0.12;
+        vortex.add(ring);
+      }
+      vortex.visible = false;
+      grp.add(nozzle, body, vortex);
+      grp.userData.vortex = vortex;
+      anchorX = 1.24;
+    } else if (toolId === 'drill') {
+      // 3D DİŞ MATKABI: 90° açılı gerçek dişçi türbin başlığı + hızla dönen elmas frez ucu + mavi LED!
+      const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x00a8cc, roughness: 0.18, clearcoat: 0.92 });
+      const bur = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.34, 8), chromeMat);
+      bur.rotation.z = Math.PI * 0.5;
+      bur.position.set(0.16, 0, 0);
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 16), chromeMat);
+      head.position.set(0.38, 0.02, 0);
+      const led = new THREE.Mesh(
+        new THREE.SphereGeometry(0.042, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0x00f0ff })
+      );
+      led.position.set(0.30, 0.12, 0.08);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.95, 18), bodyMat);
+      shaft.rotation.z = Math.PI * 0.5;
+      shaft.position.set(0.92, 0.04, 0);
+      grp.add(bur, head, led, shaft);
+      grp.userData.bur = bur;
+      anchorX = 1.38;
+    } else if (toolId === 'fillingApplicator') {
+      // 3D DOLGU MALASI: Yassı çelik spatula + ucunda kavanozdan gelen parlak 3D renkli macun topağı!
+      const handleMat = new THREE.MeshPhysicalMaterial({ color: 0xff5e99, roughness: 0.22, clearcoat: 0.88 });
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.032, 0.20), chromeMat);
+      blade.position.set(0.20, 0, 0);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.36, 12), chromeMat);
+      neck.rotation.z = Math.PI * 0.5;
+      neck.position.set(0.56, 0, 0);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.115, 0.85, 18), handleMat);
+      handle.rotation.z = Math.PI * 0.5;
+      handle.position.set(1.12, 0, 0);
+
+      const scoopMat = new THREE.MeshPhysicalMaterial({ color: 0xff5e99, roughness: 0.16, clearcoat: 1.0 });
+      const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 14), scoopMat);
+      scoop.scale.set(1.2, 0.82, 1.15);
+      scoop.position.set(0.10, 0.085, 0);
+      scoop.visible = false;
+
+      grp.add(blade, neck, handle, scoop);
+      grp.userData.scoop = scoop;
+      grp.userData.scoopMat = scoopMat;
+      anchorX = 1.52;
+    } else if (toolId === 'uvLight') {
+      const diamond = !!(opts && opts.diamondUv);
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: diamond ? 0x00d2d3 : 0x5f27cd,
+        roughness: 0.18,
+        clearcoat: 0.92,
+      });
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshBasicMaterial({ color: 0x70f3ff }));
+      lens.position.set(0.10, 0, 0);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.05, 18), bodyMat);
+      body.rotation.z = Math.PI * 0.5;
+      body.position.set(0.68, 0, 0);
+      const beam = new THREE.Mesh(
+        new THREE.ConeGeometry(0.38, 1.15, 22, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x7c4dff, transparent: true, opacity: 0.44, side: THREE.DoubleSide, depthWrite: false })
+      );
+      beam.rotation.z = -Math.PI * 0.5;
+      beam.position.set(-0.56, 0, 0);
+      beam.visible = false;
+      grp.add(lens, body, beam);
+      grp.userData.beam = beam;
+      anchorX = 1.18;
+    } else if (toolId === 'toothpaste') {
+      // 3D DİŞ MACUNU TÜPÜ: Yassı sıkılabilir nane-yeşili tüp + beyaz ağız + renkli macun topağı!
+      const tubeMat = new THREE.MeshPhysicalMaterial({ color: 0x4ce0b3, roughness: 0.24, clearcoat: 0.72 });
+      const nozzle = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
+      nozzle.rotation.z = Math.PI * 0.5;
+      nozzle.position.set(0.15, 0, 0);
+      const dabMat = new THREE.MeshPhysicalMaterial({ color: 0x4ce0b3, roughness: 0.16, clearcoat: 0.96 });
+      const dab = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), dabMat);
+      dab.position.set(0.0, 0, 0);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.24, 1.05, 18), tubeMat);
+      tube.rotation.z = Math.PI * 0.5;
+      tube.scale.set(1.0, 1.0, 0.62);
+      tube.position.set(0.76, 0, 0);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.26), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      stripe.position.set(0.76, 0, 0);
+      grp.add(nozzle, dab, tube, stripe);
+      grp.userData.dabMat = dabMat;
+      anchorX = 1.26;
+    } else if (toolId === 'bracePlacer') {
+      const handleMat = new THREE.MeshPhysicalMaterial({ color: 0x8c52ff, roughness: 0.22, clearcoat: 0.85 });
+      const jaw1 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.025, 0.04), chromeMat);
+      jaw1.position.set(0.28, 0.03, 0);
+      const jaw2 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.025, 0.04), chromeMat);
+      jaw2.position.set(0.28, -0.03, 0);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.85, 16), handleMat);
+      handle.rotation.z = Math.PI * 0.5;
+      handle.position.set(0.95, 0, 0);
+      const tipHolder = new THREE.Group();
+      tipHolder.position.set(0.0, 0, 0);
+      grp.add(jaw1, jaw2, handle, tipHolder);
+      grp.userData.tipHolder = tipHolder;
+      anchorX = 1.36;
+    } else if (toolId === 'xrayScanner') {
+      const frameMat = new THREE.MeshPhysicalMaterial({ color: 0x00a8ff, roughness: 0.22, clearcoat: 0.9 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.058, 16, 36), frameMat);
+      const glass = new THREE.Mesh(
+        new THREE.CircleGeometry(0.42, 32),
+        new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+      );
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.78, 16), darkMetal);
+      handle.rotation.z = Math.PI * 0.5;
+      handle.position.set(0.84, 0, 0);
+      grp.add(ring, glass, handle);
+      anchorX = 1.22;
+    }
+
+    const cableAnchor = new THREE.Object3D();
+    cableAnchor.position.set(anchorX, 0, 0);
+    grp.add(cableAnchor);
+    grp.userData.cableAnchor = cableAnchor;
+
+    // Şık, gerçekçi dişçi aleti ölçeği
+    grp.scale.setScalar(0.52);
+    grp.rotation.set(0.06, -0.14, -0.12);
+    return grp;
+  }
+
+  // ==================== GERÇEK ZAMANLI ESNEK 3D PASTEL MERCAN DİŞÇİ KABLOSU ====================
+  function createFlexibleCable(scene) {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: 0xc9636b,
+      roughness: 0.44,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.30,
+    });
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    mesh.visible = false;
+    scene.add(mesh);
+    const anchorWorld = new THREE.Vector3();
+
+    function update(toolMesh, tAccum) {
+      if (!toolMesh || !toolMesh.visible || !toolMesh.userData.cableAnchor) {
+        mesh.visible = false;
+        return;
+      }
+      mesh.visible = true;
+      toolMesh.updateMatrixWorld(true);
+      toolMesh.userData.cableAnchor.getWorldPosition(anchorWorld);
+
+      const sway = Math.sin(tAccum * 2.4) * 0.06;
+      const p0 = anchorWorld.clone();
+      const p1 = new THREE.Vector3(p0.x + 0.22, p0.y - 0.14 + sway, p0.z + 0.04);
+      const p2 = new THREE.Vector3(p0.x + 0.15 - sway, p0.y - 0.82, p0.z + 0.08);
+      const p3 = new THREE.Vector3(0.62, -2.55, 1.32);
+
+      const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+      if (mesh.geometry) mesh.geometry.dispose();
+      mesh.geometry = new THREE.TubeGeometry(curve, 26, 0.056, 12, false);
+    }
+
+    return { mesh, update };
+  }
+
+  // ==================== 3D PARÇACIK & SU SIÇRAMA FİZİK SİSTEMİ ====================
+  function createParticleSystem(scene) {
+    const particles = [];
+    const sphereGeo = new THREE.SphereGeometry(0.040, 16, 12);
+    const shardGeo = new THREE.DodecahedronGeometry(0.042, 0);
+
+    function spawn(pos, kind, colorHex, count) {
+      for (let i = 0; i < count; i++) {
+        const isWater = kind === 'water';
+        const isBubble = kind === 'bubble';
+        const isShard = kind === 'shard';
+        const mat = isWater
+          ? new THREE.MeshPhysicalMaterial({
+              color: i % 2 === 0 ? 0x24c6ff : 0xe0fbff,
+              roughness: 0.04,
+              clearcoat: 1.0,
+              transparent: true,
+              opacity: 0.94,
+            })
+          : isBubble
+            ? new THREE.MeshPhysicalMaterial({
+                color: colorHex || 0xffffff,
+                roughness: 0.08,
+                clearcoat: 1.0,
+                transparent: true,
+                opacity: 0.86,
+              })
+            : new THREE.MeshBasicMaterial({ color: colorHex || 0xffd32a });
+
+        const mesh = new THREE.Mesh(isShard ? shardGeo : sphereGeo, mat);
+        mesh.position.copy(pos);
+        const s = isWater ? 0.65 + Math.random() * 0.95 : isBubble ? 0.8 + Math.random() * 1.1 : 0.45 + Math.random() * 0.7;
+        mesh.scale.setScalar(s);
+
+        let vx, vy, vz, gravity, decay;
+        if (isWater) {
+          vx = -1.6 + (Math.random() - 0.5) * 3.4;
+          vy = 0.6 + Math.random() * 2.2;
+          vz = 0.6 + Math.random() * 2.2;
+          gravity = -9.5;
+          decay = 1.85 + Math.random() * 0.8;
+        } else if (isBubble) {
+          vx = (Math.random() - 0.5) * 1.4;
+          vy = 0.8 + Math.random() * 1.5;
+          vz = (Math.random() - 0.5) * 1.4;
+          gravity = 0.6;
+          decay = 1.1 + Math.random() * 0.6;
+        } else {
+          vx = (Math.random() - 0.5) * 3.0;
+          vy = 0.8 + Math.random() * 2.2;
+          vz = 0.4 + Math.random() * 2.0;
+          gravity = isShard ? -8.5 : -2.5;
+          decay = 1.6 + Math.random() * 0.7;
+        }
+
+        scene.add(mesh);
+        particles.push({ mesh, vx, vy, vz, gravity, life: 1.0, decay });
+      }
+      while (particles.length > 180) {
+        const old = particles.shift();
+        scene.remove(old.mesh);
+        old.mesh.material.dispose();
+      }
+    }
+
+    function update(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vy += p.gravity * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.x += 5 * dt;
+        p.mesh.rotation.y += 6 * dt;
+        p.life -= p.decay * dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          p.mesh.material.dispose();
+          particles.splice(i, 1);
+        } else {
+          p.mesh.scale.multiplyScalar(0.985);
+        }
+      }
+    }
+
+    return { spawn, update };
+  }
+
+  return { buildToolMesh, createFlexibleCable, createParticleSystem };
+})();
