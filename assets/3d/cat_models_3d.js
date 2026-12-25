@@ -1286,7 +1286,7 @@ window.CatModels3D = (function () {
           }
           toothGroup.add(germsGroup);
 
-          // KÖŞE AZILAR DAHİL HER DİŞİN TAM ÖNÜNDE PARLAYAN DALGALI 3D DİŞ MACUNU ŞERİDİ!
+          // KÖŞE AZILAR DAHİL HER DİŞİN TAM KRON ORTASINDA PARLAYAN DALGALI 3D DİŞ MACUNU ŞERİDİ!
           const pasteMat = new THREE.MeshPhysicalMaterial({
             color: 0x4ce0b3,
             emissive: 0x124234,
@@ -1294,23 +1294,33 @@ window.CatModels3D = (function () {
             clearcoat: 1.0,
           });
           const pasteMesh = new THREE.Mesh(pasteSwirlGeo, pasteMat);
-          pasteMesh.position.set(0, 0, 0.116 + zOff);
+          pasteMesh.position.set(0, -gumDir * 0.024, 0.118 + zOff);
           pasteMesh.visible = false;
           toothGroup.add(pasteMesh);
 
+          // Köpük grubu üst VE alt dişlerin TAM KRON ORTASINA kilitlenir (asla damağa kaymaz, sağa sola taşmaz!)
           const foamGroup = new THREE.Group();
+          foamGroup.position.set(0, -gumDir * 0.028, 0.106 + zOff);
           const foamMat = new THREE.MeshPhysicalMaterial({
             color: 0xffffff,
             roughness: 0.06,
             clearcoat: 1.0,
             transparent: true,
-            opacity: 0.80,
+            opacity: 0.84,
           });
-          for (let b = 0; b < 7; b++) {
-            const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.032 + (b % 3) * 0.009, 16, 12), foamMat);
-            bubble.position.set(((b % 3) - 1) * 0.040, (Math.floor(b / 3) - 0.8) * 0.042, 0.104 + zOff + (b % 2) * 0.018);
+          const foamOffsets = [
+            [ 0.000,  0.000, 0.016, 0.036],
+            [-0.028,  0.018, 0.008, 0.028],
+            [ 0.028,  0.018, 0.008, 0.028],
+            [-0.026, -0.020, 0.008, 0.027],
+            [ 0.026, -0.020, 0.008, 0.027],
+            [ 0.000,  0.028, 0.010, 0.025],
+          ];
+          foamOffsets.forEach(([fx, fy, fz, fr]) => {
+            const bubble = new THREE.Mesh(new THREE.SphereGeometry(fr, 16, 12), foamMat);
+            bubble.position.set(fx, fy, fz);
             foamGroup.add(bubble);
-          }
+          });
           foamGroup.visible = false;
           toothGroup.add(foamGroup);
 

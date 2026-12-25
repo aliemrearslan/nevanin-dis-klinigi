@@ -1046,7 +1046,8 @@
 
     const foam = d.foamLevel || 0;
     to.foamGroup.visible = foam > 0.04 && !xrayActive;
-    to.foamGroup.scale.setScalar(0.35 + foam * 0.92);
+    // Köpükler dişin dışına taşmadan tam diş kronu üzerinde pofuduk biçimde büyüyüp küçülür!
+    to.foamGroup.scale.setScalar(0.24 + foam * 0.78);
     to.foamMat.color.setHex(appState.rainbowBrush ? 0xffd6ec : appState.goldBrush ? 0xfff4c2 : 0xffffff);
 
     const nextOrder = getNextBracketOrder();
@@ -1618,7 +1619,8 @@
         break;
       case 'waterSprayer':
         if (!d.isRinsed) {
-          const step = 0.042 * (appState.sprayerSpeed || 1);
+          // Net, akıcı ve nokta atışı durulama (~1.6 sn / diş): su jetinin çarptığı diş anında köpükten arınıp bembeyaz parlar!
+          const step = 0.068 * (appState.sprayerSpeed || 1);
           d.foamLevel = Math.max(0, (d.foamLevel || 0) - step);
           activeWorkProgress = Math.min(1.0, 1.0 - d.foamLevel);
           if (appState.butterflySprayer) {
@@ -2000,10 +2002,11 @@
           activeToolMesh.userData.waterJet.visible = spraying;
           if (spraying) {
             activeToolMesh.userData.waterJet.rotation.x += 8 * dt;
-            const pulse = 0.92 + Math.sin(tAccum * 10) * 0.09;
+            const pulse = 0.92 + Math.sin(tAccum * 12) * 0.10;
             activeToolMesh.userData.waterJet.scale.set(1.0, pulse, pulse);
-            const tipPos = activeToolMesh.position.clone().add(new THREE.Vector3(-0.24, 0, 0));
-            particles.spawn(tipPos, 'water', 0x24c6ff, 2);
+            // Damlalar tam su jetinin dişe çarptığı (0,0,0) noktasından sıçrar!
+            const splashPos = activeWorkPoint ? activeWorkPoint.clone() : activeToolMesh.position.clone();
+            particles.spawn(splashPos, 'water', 0x38d9ff, 2);
           }
         }
         flexCable.update(activeToolMesh, tAccum);

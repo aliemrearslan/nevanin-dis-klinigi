@@ -60,65 +60,71 @@ window.Tools3D = (function () {
       }
       anchorX = 1.75;
     } else if (toolId === 'waterSprayer') {
-      // 3D BASINÇLI SU SPREYİ: Örnek ekranlardaki gibi gümüş-mavi başlık + çok belirgin mavi 3D su jeti konisi!
+      // 3D BASINÇLI SU SPREYİ: Nozül (+0.48) -> TAM HEDEF DİŞ (0, 0, 0) noktasına nokta atışı su jeti & çarpma sıçraması!
       const nozzleTip = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.075, 0.36, 16),
+        new THREE.CylinderGeometry(0.048, 0.072, 0.34, 16),
         new THREE.MeshPhysicalMaterial({ color: 0x38c6ff, roughness: 0.15, clearcoat: 1.0 })
       );
       nozzleTip.rotation.z = Math.PI * 0.5;
-      nozzleTip.position.set(0.18, 0, 0);
+      nozzleTip.position.set(0.64, 0, 0);
 
       const midCyl = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.13, 0.16, 0.44, 20),
+        new THREE.CylinderGeometry(0.125, 0.155, 0.42, 20),
         new THREE.MeshStandardMaterial({ color: 0x9db7c9, metalness: 0.72, roughness: 0.22 })
       );
       midCyl.rotation.z = Math.PI * 0.5;
-      midCyl.position.set(0.56, 0, 0);
+      midCyl.position.set(1.00, 0, 0);
 
-      const backRing = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.20, 22), chromeMat);
+      const backRing = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.18, 22), chromeMat);
       backRing.rotation.z = Math.PI * 0.5;
-      backRing.position.set(0.86, 0, 0);
+      backRing.position.set(1.28, 0, 0);
 
-      // ÇOK BELİRGİN ÇİFT KATMANLI BASINÇLI 3D SU JETİ + SİS HALKASI!
+      // NOKTA ATIŞI 3D SU JETİ: Nozülden (+0.48) çıkıp DOĞRUDAN (0,0,0) HEDEF DİŞE çarpar ve orada sıçrar!
       const jetGroup = new THREE.Group();
       const jetCore = new THREE.Mesh(
-        new THREE.ConeGeometry(0.14, 1.35, 18, 1, true),
+        new THREE.CylinderGeometry(0.020, 0.048, 0.48, 16, 1, true),
         new THREE.MeshBasicMaterial({
-          color: 0xe6fbff,
+          color: 0xe8fcff,
           transparent: true,
-          opacity: 0.92,
+          opacity: 0.94,
           side: THREE.DoubleSide,
           depthWrite: false,
         })
       );
-      jetCore.rotation.z = -Math.PI * 0.5;
-      jetCore.position.set(-0.68, 0, 0);
+      jetCore.rotation.z = Math.PI * 0.5;
+      jetCore.position.set(0.24, 0, 0);
 
       const jetOuter = new THREE.Mesh(
-        new THREE.ConeGeometry(0.36, 1.48, 22, 1, true),
+        new THREE.CylinderGeometry(0.036, 0.105, 0.50, 18, 1, true),
         new THREE.MeshBasicMaterial({
           color: 0x00c8ff,
           transparent: true,
-          opacity: 0.54,
+          opacity: 0.52,
           side: THREE.DoubleSide,
           depthWrite: false,
         })
       );
-      jetOuter.rotation.z = -Math.PI * 0.5;
-      jetOuter.position.set(-0.74, 0, 0);
+      jetOuter.rotation.z = Math.PI * 0.5;
+      jetOuter.position.set(0.24, 0, 0);
 
+      // Tam (0,0,0) diş çarpma noktasında parlayan su sıçrama halkası & merkezi damla!
       const splashRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.22, 0.04, 10, 22),
-        new THREE.MeshBasicMaterial({ color: 0x9af4ff, transparent: true, opacity: 0.78 })
+        new THREE.TorusGeometry(0.105, 0.024, 10, 22),
+        new THREE.MeshBasicMaterial({ color: 0xb8f7ff, transparent: true, opacity: 0.90 })
       );
-      splashRing.rotation.y = Math.PI * 0.5;
-      splashRing.position.set(-1.12, 0, 0);
+      splashRing.position.set(0, 0, 0.02);
 
-      jetGroup.add(jetCore, jetOuter, splashRing);
+      const splashCore = new THREE.Mesh(
+        new THREE.SphereGeometry(0.062, 14, 10),
+        new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.85 })
+      );
+      splashCore.position.set(0, 0, 0.02);
+
+      jetGroup.add(jetCore, jetOuter, splashRing, splashCore);
       jetGroup.visible = false;
       grp.add(nozzleTip, midCyl, backRing, jetGroup);
       grp.userData.waterJet = jetGroup;
-      anchorX = 0.96;
+      anchorX = 1.38;
     } else if (toolId === 'scaler') {
       // 3D TARTAR KAZIYICI: İnce kıvrımlı paslanmaz çelik kanca uç + turkuaz kalem gövde
       const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x00bfa5, roughness: 0.22, clearcoat: 0.85 });
