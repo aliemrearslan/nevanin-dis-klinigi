@@ -1325,20 +1325,49 @@
     }
   }
 
-  // ==================== RAYCASTER & TEDAVİ ETKİLEŞİMİ ====================
+  // ==================== SAPTAN TUTMA & UÇ İLE TEMAS (RAYCASTER) ====================
+  // Oyuncu elini aletin SAPINA (sağ-altta) koyar; parmak ASLA dişin üstünü kapatmaz!
+  // Aletin 3D ÇALIŞMA UCU (0,0,0) parmağın sol-üstünde durur ve tüm işlemler doğrudan ALETİN UCUNUN değdiği dişte çalışır!
   const raycaster = new THREE.Raycaster();
+  const tipWorld = new THREE.Vector3(0, -0.4, 1.20);
+
+  function getToolTipScreenPos(cx, cy) {
+    const w = window.innerWidth || 390;
+    const h = window.innerHeight || 844;
+    // Sağ kenardaki en köşe azı dişlerine de rahat ulaşabilmek için X ofseti sağ kenara yaklaştıkça yumuşakça daralır,
+    // Y ofseti (-72px) sayesinde parmak her zaman dişlerin ALTINDA kalır ve görüntüyü asla engellemez!
+    const normX = Math.max(0, Math.min(1, cx / w));
+    const dx = -Math.round(Math.min(72, w * 0.175) * (1.0 - normX * 0.52));
+    const dy = -Math.round(Math.min(78, h * 0.088));
+    return { tx: cx + dx, ty: cy + dy };
+  }
+
   function setPointerNdc(cx, cy) {
     pointerNdc.x = (cx / window.innerWidth) * 2 - 1;
     pointerNdc.y = -(cy / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointerNdc, camera);
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -1.20);
     raycaster.ray.intersectPlane(plane, pointerWorld);
+
+    // Aletin çalışma ucunun (parmağın sol-üstündeki gerçek 3D uç) dünya koordinatı!
+    const { tx, ty } = getToolTipScreenPos(cx, cy);
+    const tipNdc = new THREE.Vector2((tx / window.innerWidth) * 2 - 1, -(ty / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(tipNdc, camera);
+    raycaster.ray.intersectPlane(plane, tipWorld);
   }
 
   function raycastTooth(cx, cy) {
     if (!activeCatRig) return null;
     setPointerNdc(cx, cy);
-    // Cımbız modunda doğrudan yapışık şeker/kurabiyeye dokunulduğunda da anında algıla!
+
+    // İşlem algılaması parmağın altında değil, doğrudan ALETİN ÇALIŞMA UCUNDA (tipNdc) yapılır!
+    const useTip = (mode === 'clinic' && !draggingStickerKind && activeToolId !== 'stickerPlacer');
+    const targetPt = useTip ? getToolTipScreenPos(cx, cy) : { tx: cx, ty: cy };
+    const hitNdc = new THREE.Vector2((targetPt.tx / window.innerWidth) * 2 - 1, -(targetPt.ty / window.innerHeight) * 2 + 1);
+    const worldRef = useTip ? tipWorld : pointerWorld;
+    raycaster.setFromCamera(hitNdc, camera);
+
+    // Cımbız modunda doğrudan yapışık şeker/kurabiyeye uç değdiğinde anında algıla!
     if (activeToolId === 'tweezers') {
       for (const to of activeCatRig.toothObjects) {
         if (to.debrisHolder.visible && to.debrisHolder.children.length > 0) {
@@ -1347,17 +1376,17 @@
         }
       }
     }
-    // Doğrudan 3D diş minesine (enamelMesh) hassas isabet kontrolü!
+    // Doğrudan 3D diş minesine (enamelMesh) hassas uç temas kontrolü!
     const hits = raycaster.intersectObjects(activeCatRig.toothObjects.map((o) => o.enamelMesh), false);
     if (hits.length > 0) {
       return { toothObj: activeCatRig.toothObjects[hits[0].object.userData.toothIndex], point: hits[0].point };
     }
-    // Çok dar hassas yakınlık kontrolü (işlem sadece gerçekten hedeflenen diş üzerinde çalışsın!)
-    let best = null, bestDist = activeToolId === 'germVacuum' && appState.turboVacuum ? 0.28 : 0.19;
+    // Yakınlık toleransı (aletin ucu dişin hemen kenarındayken akıcı temas)
+    let best = null, bestDist = activeToolId === 'germVacuum' && appState.turboVacuum ? 0.30 : 0.22;
     const wp = new THREE.Vector3();
     activeCatRig.toothObjects.forEach((to) => {
       to.group.getWorldPosition(wp);
-      const d = wp.distanceTo(pointerWorld);
+      const d = wp.distanceTo(worldRef);
       if (d < bestDist) { bestDist = d; best = { toothObj: to, point: wp.clone() }; }
     });
     return best;
@@ -1910,19 +1939,22 @@
         if (to.targetHalo && to.targetHalo.visible) to.targetHalo.scale.setScalar(0.92 + Math.sin(tAccum * 6.5 + to.index) * 0.14);
       });
 
-      // GERÇEKÇİ AĞIRBAŞLI VE YAVAŞLATILMIŞ 3D DİŞÇİ ALETİ ÇALIŞMA ANİMASYONLARI!
+      // GERÇEKÇİ SAPTAN TUTMA & ALET UCUNUN DİŞE TEMASI!
+      // Parmak sapı (sağ-alt) tutarken aletin (0,0,0) çalışma ucu doğrudan tipWorld / aktif diş yüzeyine oturur!
       if (activeToolMesh) {
         if (toolRetracting) toolSlideT = Math.max(0, toolSlideT - dt * 1.8);
         else if (sitAnimT >= 0.88) toolSlideT = Math.min(1, toolSlideT + dt * 1.5);
         const slideEase = 1 - Math.pow(1 - toolSlideT, 3);
         const offscreenX = 1.8;
-        const restPos = new THREE.Vector3(0.14 + (1 - slideEase) * offscreenX, -0.66 + Math.sin(tAccum * 1.6) * 0.018, 1.36);
-        // Çalışırken aletin ucu doğrudan işlem yapılan 3D DİŞİN YÜZEYİNE temas eder!
-        const contactPt = activeWorkPoint ? activeWorkPoint.clone().add(new THREE.Vector3(0.10, 0.01, 0.14)) : pointerWorld.clone().add(new THREE.Vector3(0.08, 0.02, 0.14));
+        const restPos = new THREE.Vector3(0.18 + (1 - slideEase) * offscreenX, -0.74 + Math.sin(tAccum * 1.6) * 0.018, 1.36);
+        // Saptan tutup sürüklerken aletin UCU doğrudan hedef dişin yüzeyinde durur; parmak sapta kalıp görüşü asla kapatmaz!
+        const contactPt = activeWorkPoint
+          ? activeWorkPoint.clone().add(new THREE.Vector3(0.04, 0.0, 0.12))
+          : tipWorld.clone().add(new THREE.Vector3(0.0, 0.0, 0.12));
         let targetPos = (isPointerDown && !toolRetracting) ? contactPt : restPos;
 
-        const working = isPointerDown || qaForceSpray;
-        // Gerçek bir dişçi gibi sakin, ağırbaşlı, net izlenebilir hareket hızları!
+        const working = (isPointerDown && !!activeWorkPoint) || qaForceSpray;
+        // Alet ucu ancak gerçekten bir dişe değdiğinde çalışma salınımı yapar!
         if (working && activeToolId === 'toothbrush') {
           targetPos = targetPos.clone().add(new THREE.Vector3(Math.cos(tAccum * 7.2) * 0.068, Math.sin(tAccum * 7.2) * 0.042, 0));
         } else if (working && activeToolId === 'scaler') {
@@ -1932,7 +1964,7 @@
         } else if (working && activeToolId === 'tweezers') {
           targetPos = targetPos.clone().add(new THREE.Vector3(Math.sin(tAccum * 8) * 0.018, Math.cos(tAccum * 8) * 0.012, 0.04));
         }
-        activeToolMesh.position.lerp(targetPos, dt * 7.5);
+        activeToolMesh.position.lerp(targetPos, dt * 10.5);
 
         if (activeToolId === 'tweezers' && activeToolMesh.userData.arms) {
           const pinch = working ? 0.10 + Math.abs(Math.sin(tAccum * 5)) * 0.06 : 0;
@@ -1948,23 +1980,26 @@
         } else {
           activeToolMesh.scale.setScalar(0.42);
         }
+        // Doğal kalem/sap tutuş açısı (-0.42 rad sağ-alta eğimli): sap tam parmağın altına oturur, uç dişleri açıkta bırakır!
+        const baseTiltZ = (activeToolId === 'waterSprayer') ? -0.22 : -0.42;
         if (activeToolId === 'toothbrush' && working) {
-          activeToolMesh.rotation.z = -0.12 + Math.sin(tAccum * 7.2) * 0.18;
+          activeToolMesh.rotation.z = baseTiltZ + Math.sin(tAccum * 7.2) * 0.18;
           activeToolMesh.rotation.y = -0.14 + Math.cos(tAccum * 6.5) * 0.10;
         } else if (activeToolId === 'scaler' && working) {
-          activeToolMesh.rotation.z = -0.12 + Math.sin(tAccum * 14) * 0.08;
+          activeToolMesh.rotation.z = baseTiltZ + Math.sin(tAccum * 14) * 0.08;
         } else if (activeToolId === 'fillingApplicator' && working) {
-          activeToolMesh.rotation.z = -0.24 + Math.sin(tAccum * 5.5) * 0.08;
+          activeToolMesh.rotation.z = baseTiltZ - 0.10 + Math.sin(tAccum * 5.5) * 0.08;
         } else {
-          activeToolMesh.rotation.z = -0.12;
+          activeToolMesh.rotation.z = baseTiltZ;
           activeToolMesh.rotation.y = -0.14;
         }
         if (activeToolId === 'germVacuum' && activeToolMesh.userData.vortex && working) {
           activeToolMesh.userData.vortex.rotation.x += 7 * dt;
         }
         if (activeToolId === 'waterSprayer' && activeToolMesh.userData.waterJet) {
-          activeToolMesh.userData.waterJet.visible = working;
-          if (working) {
+          const spraying = isPointerDown || qaForceSpray;
+          activeToolMesh.userData.waterJet.visible = spraying;
+          if (spraying) {
             activeToolMesh.userData.waterJet.rotation.x += 8 * dt;
             const pulse = 0.92 + Math.sin(tAccum * 10) * 0.09;
             activeToolMesh.userData.waterJet.scale.set(1.0, pulse, pulse);
