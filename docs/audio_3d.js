@@ -569,6 +569,66 @@ window.DentalAudio = (function () {
     });
   }
 
+  // Sallanan diş çekilirken çıkan eğlenceli yaylı "pıt-boing!" sesi (çocuklar için komik & sevimli!)
+  function playBoingPull() {
+    if (!sfxEnabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.32);
+    g.gain.setValueAtTime(0.24, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    osc.connect(g); g.connect(masterOut);
+    osc.start(now); osc.stop(now + 0.38);
+  }
+
+  // Naneli ferahlık spreyi / yatıştırıcı jel "fıssst!" sesi
+  function playSprayMist() {
+    if (!sfxEnabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = makeNoiseBuffer(c, 0.22);
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(3400, now);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.22, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+    src.connect(hp); hp.connect(g); g.connect(masterOut);
+    src.start(now); src.stop(now + 0.22);
+  }
+
+  // Çarpık diş hizalanırken çıkan sihirli kayma tınısı
+  function playStraightenChime() {
+    if (!sfxEnabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    [587.33, 739.99, 880.0, 1174.66].forEach((f, i) => {
+      playMarimbaNote(c, f, now + i * 0.055, 0.17);
+    });
+  }
+
+  // Yeni alet açılış kutlama fanfarı
+  function playNewToolFanfare() {
+    if (!sfxEnabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => {
+      playMarimbaNote(c, f, now + i * 0.075, 0.19);
+    });
+  }
+
   return {
     ensureCtx,
     setSettings,
@@ -586,5 +646,9 @@ window.DentalAudio = (function () {
     playBraceNote,
     playHarpChime,
     playVictory,
+    playBoingPull,
+    playSprayMist,
+    playStraightenChime,
+    playNewToolFanfare,
   };
 })();

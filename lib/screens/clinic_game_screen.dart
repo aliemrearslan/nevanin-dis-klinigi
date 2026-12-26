@@ -20,7 +20,7 @@ import '../widgets/tool_dock.dart';
 import 'level_complete_dialog.dart';
 import 'shop_screen.dart';
 
-/// Verilen LevelConfig'e göre 12–16 gerçekçi dişi ve tedavi görevlerini oluşturur.
+/// Verilen LevelConfig'e göre 12–16 gerçekçi dişi ve kademeli tedavi görevlerini oluşturur.
 List<ToothState> buildTeethForLevel(LevelConfig level) {
   final rng = math.Random(level.levelNumber * 73 + 19);
   final total = level.totalTeeth;
@@ -36,70 +36,126 @@ List<ToothState> buildTeethForLevel(LevelConfig level) {
     return list;
   }
 
-  // 1. Yemek artıkları (Cımbız)
+  // 1. Çekilecek sallanan çürük dişler (Level 5+) — çekilecek dişleri önce ayır ki diğerleriyle çakışmasın!
+  final extractedSet = <int>{};
+  if (level.extractCount > 0) {
+    final extractPool = shuffledIndices();
+    for (int i = 0; i < math.min(level.extractCount, total); i++) {
+      final idx = extractPool[i];
+      teeth[idx].needsExtraction = true;
+      extractedSet.add(idx);
+    }
+  }
+
+  List<int> healthyPool() =>
+      shuffledIndices().where((idx) => !extractedSet.contains(idx)).toList();
+
+  // 2. Yemek artıkları (Cımbız)
   final debrisChoices = [
     DebrisType.fishbone,
     DebrisType.spinach,
     DebrisType.candyPiece
   ];
-  final debrisIdx = shuffledIndices();
-  for (int i = 0; i < math.min(level.debrisCount, total); i++) {
+  final debrisIdx = healthyPool();
+  for (int i = 0; i < math.min(level.debrisCount, debrisIdx.length); i++) {
     teeth[debrisIdx[i]].debris = debrisChoices[i % debrisChoices.length];
   }
 
-  // 2. Sarı-kahverengi tartar ve lekeler (Tartar Aleti)
-  final plaqueIdx = shuffledIndices();
-  for (int i = 0; i < math.min(level.plaqueCount, total); i++) {
+  // 3. Sarı-kahverengi tartar ve lekeler (Tartar Aleti)
+  final plaqueIdx = healthyPool();
+  for (int i = 0; i < math.min(level.plaqueCount, plaqueIdx.length); i++) {
     teeth[plaqueIdx[i]].plaqueLevel = 0.78 + rng.nextDouble() * 0.22;
   }
 
-  // 3. Canlı mikroplar (Mikrop Vakumu)
+  // 4. Canlı mikroplar (Mikrop Vakumu — Level 4+)
   if (level.enableGerms) {
-    final germIdx = shuffledIndices();
-    for (int i = 0; i < math.min(level.germTeethCount, total); i++) {
-      teeth[germIdx[i]].germCount = level.levelNumber >= 7 ? 2 : 1;
+    final germIdx = healthyPool();
+    for (int i = 0; i < math.min(level.germTeethCount, germIdx.length); i++) {
+      teeth[germIdx[i]].germCount = level.levelNumber >= 8 ? 2 : 1;
     }
   }
 
-  // 4. Belirgin çürük kraterleri (Önce Diş Matkabı -> Sonra Dolgu Malası + Renkli Macun!)
-  final cavityPool = shuffledIndices();
-  int used = 0;
-  for (int i = 0; i < math.min(level.cavityCount, total); i++) {
-    teeth[cavityPool[used++]].hasCavity = true;
+  // 5. Kızarmış / hassas diş etleri (Diş Eti Jeli — Level 4+)
+  if (level.enableGumCare) {
+    final gumIdx = healthyPool();
+    final gumCount = math.min(3, gumIdx.length);
+    for (int i = 0; i < gumCount; i++) {
+      teeth[gumIdx[i]].hasInflamedGum = true;
+    }
   }
 
-  // 5. Gizli çürükler (Röntgen ile keşfedilecek!)
+  // 6. Kırık diş uçları (Kırık Diş Onarım Jeli — Level 7+)
+  final brokenSet = <int>{};
+  if (level.brokenCount > 0) {
+    final brokenPool = healthyPool();
+    for (int i = 0; i < math.min(level.brokenCount, brokenPool.length); i++) {
+      final idx = brokenPool[i];
+      teeth[idx].isBroken = true;
+      brokenSet.add(idx);
+    }
+  }
+
+  // 7. Belirgin çürük kraterleri & Röntgenle bulunan gizli çürükler (Level 2+ & Level 3+)
+  final cavityPool =
+      healthyPool().where((idx) => !brokenSet.contains(idx)).toList();
+  int used = 0;
+  for (int i = 0; i < math.min(level.cavityCount, cavityPool.length); i++) {
+    teeth[cavityPool[used++]].hasCavity = true;
+  }
   if (level.enableXray) {
-    for (int i = 0; i < level.hiddenCavityCount && used < total; i++) {
+    for (int i = 0; i < level.hiddenCavityCount && used < cavityPool.length; i++) {
       teeth[cavityPool[used++]].hasHiddenCavity = true;
     }
   }
 
-  // 6. Sıralı Diş Teli hedefleri (1..N)
-  int order = 1;
-  if (level.doubleArchBraces) {
-    final upperCount =
-        math.min(level.teethPerRow, (level.bracketCount / 2).ceil());
-    final lowerCount =
-        math.min(level.teethPerRow, level.bracketCount - upperCount);
-    final upperStart = ((level.teethPerRow - upperCount) / 2).floor();
-    final lowerStart = ((level.teethPerRow - lowerCount) / 2).floor();
+  // 8. Ağız Kokusu Bulutları (Naneli Ferahlık Spreyi — Level 8+)
+  if (level.enableBreathSpray) {
+    final breathPool = healthyPool();
+    for (int i = 0; i < math.min(3, breathPool.length); i++) {
+      teeth[breathPool[i]].hasBadBreath = true;
+    }
+  }
 
-    for (int s = upperStart; s < upperStart + upperCount; s++) {
-      teeth[s].needsBracket = true;
-      teeth[s].bracketOrder = order++;
+  // 9. Sıralı Diş Teli hedefleri (1..N — Level 6+) ve Çarpık Diş açıları!
+  int order = 1;
+  final bracketIndices = <int>[];
+  if (level.bracketCount > 0) {
+    if (level.doubleArchBraces) {
+      final upperCount =
+          math.min(level.teethPerRow, (level.bracketCount / 2).ceil());
+      final lowerCount =
+          math.min(level.teethPerRow, level.bracketCount - upperCount);
+      final upperStart = ((level.teethPerRow - upperCount) / 2).floor();
+      final lowerStart = ((level.teethPerRow - lowerCount) / 2).floor();
+
+      for (int s = upperStart; s < upperStart + upperCount; s++) {
+        teeth[s].needsBracket = true;
+        teeth[s].bracketOrder = order++;
+        bracketIndices.add(s);
+      }
+      for (int s = lowerStart; s < lowerStart + lowerCount; s++) {
+        final idx = level.teethPerRow + s;
+        teeth[idx].needsBracket = true;
+        teeth[idx].bracketOrder = order++;
+        bracketIndices.add(idx);
+      }
+    } else {
+      final count = math.min(level.teethPerRow, level.bracketCount);
+      final start = ((level.teethPerRow - count) / 2).floor();
+      for (int s = start; s < start + count; s++) {
+        teeth[s].needsBracket = true;
+        teeth[s].bracketOrder = order++;
+        bracketIndices.add(s);
+      }
     }
-    for (int s = lowerStart; s < lowerStart + lowerCount; s++) {
-      final idx = level.teethPerRow + s;
-      teeth[idx].needsBracket = true;
-      teeth[idx].bracketOrder = order++;
-    }
-  } else {
-    final count = math.min(level.teethPerRow, level.bracketCount);
-    final start = ((level.teethPerRow - count) / 2).floor();
-    for (int s = start; s < start + count; s++) {
-      teeth[s].needsBracket = true;
-      teeth[s].bracketOrder = order++;
+  }
+
+  // Çarpık dişleri tel takılacak dişlere ata ki tel taktıkça gözle görülür şekilde düzelsinler!
+  if (level.crookedCount > 0) {
+    final crookedTargets = bracketIndices.isNotEmpty ? bracketIndices : healthyPool();
+    for (int i = 0; i < math.min(level.crookedCount, crookedTargets.length); i++) {
+      final idx = crookedTargets[i];
+      teeth[idx].crookedAngle = (i.isEven ? 1 : -1) * (0.28 + (i % 3) * 0.05);
     }
   }
 
@@ -915,6 +971,13 @@ class _ClinicGameScreenState extends State<ClinicGameScreen>
               baseColor: AppTheme.sunnyYellow);
           _triggerReaction('bounce', CatMood.happy);
         }
+        break;
+
+      case DentalTool.gumGel:
+      case DentalTool.toothExtractor:
+      case DentalTool.implantPlacer:
+      case DentalTool.repairGel:
+      case DentalTool.breathSpray:
         break;
     }
   }

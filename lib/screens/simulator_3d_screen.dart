@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -152,6 +153,8 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         'id': c.id,
         'name': c.name,
         'breed': c.breed,
+        'waitingThought': c.waitingThought,
+        'symptomCode': c.symptomCode,
         'pattern': _patternName(c.pattern),
         'furPrimary': _colorHex(c.furPrimary),
         'furSecondary': _colorHex(c.furSecondary),
@@ -174,6 +177,7 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
       'unlockedFillings': kFillingOptions.where(gs.isFillingUnlocked).map((f) => f.id).toList(),
       'unlockedBrackets': kBracketOptions.where(gs.isBracketUnlocked).map((b) => b.id).toList(),
       'unlockedAccessoryIds': gs.unlockedAccessoryIds,
+      'unlockedImplantIds': gs.unlockedImplantIds,
       'equippedThemeId': gs.equippedThemeId,
       'equippedAccessoryId': gs.equippedAccessoryId,
       'stickersUnlocked': gs.hasStickersUnlocked,
@@ -210,8 +214,12 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         'enableXray': level.enableXray,
         'enableUvLight': level.enableUvLight,
         'enableGerms': level.enableGerms,
+        'enableGumCare': level.enableGumCare,
+        'enableBreathSpray': level.enableBreathSpray,
         'germSpeed': level.germSpeed,
         'plaqueToughness': level.plaqueToughness,
+        'unlockNote': level.unlockNote ?? '',
+        'diagnosisSummary': level.diagnosisSummary,
       },
       'teeth': teeth
           .map((t) => {
@@ -221,6 +229,13 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
                 'debris': _debrisName(t.debris),
                 'plaqueLevel': t.plaqueLevel,
                 'germCount': t.germCount,
+                'hasInflamedGum': t.hasInflamedGum,
+                'needsExtraction': t.needsExtraction,
+                'isExtracted': false,
+                'hasImplant': false,
+                'crookedAngle': t.crookedAngle,
+                'isBroken': t.isBroken,
+                'repairProgress': 0.0,
                 'hasHiddenCavity': t.hasHiddenCavity,
                 'xrayRevealed': false,
                 'hasCavity': t.hasCavity,
@@ -230,6 +245,7 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
                 'brushProgress': 0.0,
                 'foamLevel': 0.0,
                 'isRinsed': false,
+                'hasBadBreath': t.hasBadBreath,
                 'needsBracket': t.needsBracket,
                 'bracketOrder': t.bracketOrder,
                 'hasBracket': false,
@@ -283,8 +299,18 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         if (catId == null) return;
         final cat = getCatById(catId);
         if (widget.gameState.isCatUnlocked(cat)) {
-          final lvlIdx = (widget.gameState.highestUnlockedLevel - 1).clamp(0, kLevels.length - 1);
-          _launchClinicIn3D(kLevels[lvlIdx], cat);
+          // Her kedinin kendi hastalık vakası! Level 1 henüz bitmediyse ilk 2 kedi temizlik Level 1 ile başlar;
+          // ilerledikçe veya özel kediler seçildikçe her kedi kendi imza vakasını (röntgen, çekim, çarpık diş vb.) açar!
+          final catSignatureLevel = kLevels.firstWhere(
+            (l) => l.catId == cat.id,
+            orElse: () => kLevels[(widget.gameState.highestUnlockedLevel - 1)
+                .clamp(0, kLevels.length - 1)],
+          );
+          final useLevel = (widget.gameState.highestUnlockedLevel == 1 &&
+                  (cat.id == 'cat_boncuk' || cat.id == 'cat_pamuk'))
+              ? kLevels.first
+              : catSignatureLevel;
+          _launchClinicIn3D(useLevel, cat);
         } else {
           _showUnlockCatDialog(cat);
         }
@@ -312,12 +338,19 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
       } else if (type == 'finishClinic') {
         final elapsed = (data['elapsedSeconds'] as num?)?.toInt() ?? 60;
         final mistakes = (data['mistakes'] as num?)?.toInt() ?? 0;
-        _completeActiveLevel(elapsed, mistakes);
+        final beforePhoto = data['beforePhoto'] as String?;
+        final afterPhoto = data['afterPhoto'] as String?;
+        _completeActiveLevel(elapsed, mistakes, beforePhoto, afterPhoto);
       }
     } catch (_) {}
   }
 
-  Future<void> _completeActiveLevel(int elapsedSeconds, int mistakes) async {
+  Future<void> _completeActiveLevel(
+    int elapsedSeconds,
+    int mistakes,
+    String? beforePhoto,
+    String? afterPhoto,
+  ) async {
     final level = _activeLevel;
     final cat = _activeCat;
     if (level == null || cat == null) return;
@@ -339,8 +372,24 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
       gemsEarned: gemsEarned,
     );
 
+    final now = DateTime.now();
+    await widget.gameState.addSmileAlbumEntry(
+      SmileAlbumEntry(
+        id: '${now.millisecondsSinceEpoch}_${cat.id}',
+        catId: cat.id,
+        catName: cat.name,
+        levelNumber: level.levelNumber,
+        stars: stars,
+        diagnosis: level.diagnosisSummary,
+        beforeBase64: beforePhoto,
+        afterBase64: afterPhoto,
+        dateLabel: '${now.day}.${now.month}.${now.year}',
+      ),
+    );
+
     if (!mounted) return;
     final hasNext = level.levelNumber < kLevels.length;
+    final nextTeaser = hasNext ? kLevels[level.levelNumber].unlockNote : null;
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -352,6 +401,11 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         gemsEarned: gemsEarned,
         elapsedSeconds: elapsedSeconds,
         hasNextLevel: hasNext,
+        beforePhotoBase64: beforePhoto,
+        afterPhotoBase64: afterPhoto,
+        clinicRank: widget.gameState.clinicRank,
+        totalStars: widget.gameState.totalStars,
+        nextLevelTeaser: nextTeaser,
         onNextLevel: () {
           Navigator.of(ctx).pop();
           final nextLvl = kLevels[level.levelNumber];
@@ -365,6 +419,207 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
           Navigator.of(ctx).pop();
           _goBackToWaitingRoom();
         },
+      ),
+    );
+  }
+
+  Uint8List? _decodeImg(String? dataUrl) {
+    if (dataUrl == null || dataUrl.isEmpty) return null;
+    try {
+      final i = dataUrl.indexOf(',');
+      return base64Decode(i >= 0 ? dataUrl.substring(i + 1) : dataUrl);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _openClinicAlbumDialog() {
+    final rank = widget.gameState.clinicRank;
+    final album = widget.gameState.smileAlbum;
+    final stars = widget.gameState.totalStars;
+    final prog = ((stars - rank.minStars) /
+            (rank.nextTierStars - rank.minStars).clamp(1, 30))
+        .clamp(0.0, 1.0);
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          constraints: const BoxConstraints(maxHeight: 560),
+          decoration: BoxDecoration(
+            color: AppTheme.clinicCream,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: AppTheme.berryPurple, width: 3.5),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '📸 Klinik Albümü & Diploma',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: AppTheme.deepInk,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF5F27CD), Color(0xFF8C52FF)],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      '${rank.emoji} ${rank.title}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Toplam $stars / ${widget.gameState.maxPossibleStars} ⭐',
+                      style: const TextStyle(
+                        color: Color(0xFFFFE57F),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: prog,
+                        minHeight: 8,
+                        backgroundColor: Colors.white24,
+                        valueColor:
+                            const AlwaysStoppedAnimation(AppTheme.sunnyYellow),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: album.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Text(
+                          'Henüz gülüş fotoğrafı yok!\nBir kediyi tedavi edince Önce/Sonra kartı otomatik buraya eklenir!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF5D577A),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: album.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (_, idx) {
+                          final entry = album[idx];
+                          final bImg = _decodeImg(entry.beforeBase64);
+                          final aImg = _decodeImg(entry.afterBase64);
+                          return Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                  color: Colors.grey.shade200, width: 2),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '${entry.catName} • Level ${entry.levelNumber}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        color: AppTheme.deepInk,
+                                      ),
+                                    ),
+                                    Text(
+                                      '⭐' * entry.stars,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  entry.diagnosis,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFF4E7A85),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (bImg != null && aImg != null) ...[
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          child: AspectRatio(
+                                            aspectRatio: 4 / 3,
+                                            child: Image.memory(bImg,
+                                                fit: BoxFit.cover),
+                                          ),
+                                        ),
+                                      ),
+                                      const Padding(
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 4),
+                                        child: Icon(Icons.arrow_forward_rounded,
+                                            size: 18,
+                                            color: AppTheme.mintGreen),
+                                      ),
+                                      Expanded(
+                                        child: ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          child: AspectRatio(
+                                            aspectRatio: 4 / 3,
+                                            child: Image.memory(aImg,
+                                                fit: BoxFit.cover),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -740,6 +995,14 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
                           ),
                           const SizedBox(width: 4),
                           _HudCircleBtn(
+                            icon: Icons.photo_library_rounded,
+                            color: const Color(0xFF00B894),
+                            iconColor: Colors.white,
+                            tooltip: 'Klinik Albümü',
+                            onTap: _openClinicAlbumDialog,
+                          ),
+                          const SizedBox(width: 4),
+                          _HudCircleBtn(
                             icon: Icons.storefront_rounded,
                             color: AppTheme.primaryPink,
                             iconColor: Colors.white,
@@ -771,10 +1034,13 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
                             ),
                             AnimatedBuilder(
                               animation: widget.gameState,
-                              builder: (_, __) => Text(
-                                'Bekleme Salonu • Level ${widget.gameState.highestUnlockedLevel} • ⭐ ${widget.gameState.totalStars}',
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF4E7A85)),
-                              ),
+                              builder: (_, __) {
+                                final r = widget.gameState.clinicRank;
+                                return Text(
+                                  '${r.emoji} ${r.title} • Level ${widget.gameState.highestUnlockedLevel} • ⭐ ${widget.gameState.totalStars}',
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF4E7A85)),
+                                );
+                              },
                             ),
                           ],
                         ),

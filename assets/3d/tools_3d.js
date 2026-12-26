@@ -267,17 +267,112 @@ window.Tools3D = (function () {
       grp.userData.tipHolder = tipHolder;
       anchorX = 1.36;
     } else if (toolId === 'xrayScanner') {
-      const frameMat = new THREE.MeshPhysicalMaterial({ color: 0x00a8ff, roughness: 0.22, clearcoat: 0.9 });
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.058, 16, 36), frameMat);
+      // CANLI 3D RÖNTGEN EKRANI: Mavi tarama çerçevesi + hareketli lazer çizgisi!
+      const frameMat = new THREE.MeshPhysicalMaterial({ color: 0x00a8ff, roughness: 0.18, clearcoat: 0.95 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.062, 16, 36), frameMat);
       const glass = new THREE.Mesh(
-        new THREE.CircleGeometry(0.42, 32),
-        new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+        new THREE.CircleGeometry(0.46, 32),
+        new THREE.MeshBasicMaterial({ color: 0x00d9ff, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
       );
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.78, 16), darkMetal);
+      const scanLine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.84, 0.032, 0.02),
+        new THREE.MeshBasicMaterial({ color: 0x70f8ff })
+      );
+      scanLine.position.set(0, 0, 0.04);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.80, 16), darkMetal);
       handle.rotation.z = Math.PI * 0.5;
-      handle.position.set(0.84, 0, 0);
-      grp.add(ring, glass, handle);
-      anchorX = 1.22;
+      handle.position.set(0.88, 0, 0);
+      grp.add(ring, glass, scanLine, handle);
+      grp.userData.scanLine = scanLine;
+      anchorX = 1.26;
+    } else if (toolId === 'gumGel') {
+      // 3D DİŞ ETİ YATIŞTIRICI JEL: Pembe-nane yatıştırıcı jel tüpü + parlayan serin jel damlası!
+      const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xff85b3, roughness: 0.22, clearcoat: 0.88 });
+      const tipMat = new THREE.MeshPhysicalMaterial({ color: 0x55efc4, emissive: 0x168066, roughness: 0.12, clearcoat: 1.0 });
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), tipMat);
+      drop.position.set(0.0, 0, 0);
+      const nozzle = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.26, 14), chromeMat);
+      nozzle.rotation.z = Math.PI * 0.5;
+      nozzle.position.set(0.18, 0, 0);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.96, 18), bodyMat);
+      tube.rotation.z = Math.PI * 0.5;
+      tube.position.set(0.76, 0, 0);
+      const heartRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 10, 20), tipMat);
+      heartRing.rotation.y = Math.PI * 0.5;
+      heartRing.position.set(0.55, 0, 0);
+      grp.add(drop, nozzle, tube, heartRing);
+      anchorX = 1.24;
+    } else if (toolId === 'toothExtractor') {
+      // 3D DİŞ ÇEKME PENSESİ (KERPETEN): Kavisli çelik kıskaç çeneler + sevimli lavanta-mor ergonomik saplar!
+      const gripMat = new THREE.MeshPhysicalMaterial({ color: 0x9b59b6, roughness: 0.26, clearcoat: 0.82 });
+      const jaw1 = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.042, 10, 18, Math.PI * 0.72), chromeMat);
+      jaw1.position.set(0.18, 0.07, 0);
+      jaw1.rotation.z = 0.55;
+      const jaw2 = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.042, 10, 18, Math.PI * 0.72), chromeMat);
+      jaw2.position.set(0.18, -0.07, 0);
+      jaw2.rotation.z = -2.85;
+      const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.14, 16), darkMetal);
+      hinge.rotation.x = Math.PI * 0.5;
+      hinge.position.set(0.46, 0, 0);
+      const h1 = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 0.96, 14), gripMat);
+      h1.rotation.z = Math.PI * 0.5 - 0.16;
+      h1.position.set(0.98, 0.12, 0);
+      const h2 = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 0.96, 14), gripMat);
+      h2.rotation.z = Math.PI * 0.5 + 0.16;
+      h2.position.set(0.98, -0.12, 0);
+      grp.add(jaw1, jaw2, hinge, h1, h2);
+      grp.userData.jaws = [jaw1, jaw2];
+      anchorX = 1.44;
+    } else if (toolId === 'implantPlacer') {
+      // 3D YENİ İMPLANT DİŞ YERLEŞTİRİCİ: Altın tutucu uç + ucunda parlayan yepyeni 3D diş!
+      const handleMat = new THREE.MeshPhysicalMaterial({ color: 0x00b894, roughness: 0.20, clearcoat: 0.90 });
+      const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.42, 14), chromeMat);
+      holder.rotation.z = Math.PI * 0.5;
+      holder.position.set(0.36, 0, 0);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 0.88, 18), handleMat);
+      handle.rotation.z = Math.PI * 0.5;
+      handle.position.set(0.98, 0, 0);
+      const impMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.12, clearcoat: 1.0, metalness: 0.08 });
+      const impTooth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.16), impMat);
+      impTooth.position.set(0.02, 0, 0);
+      grp.add(holder, handle, impTooth);
+      grp.userData.implantTooth = impTooth;
+      grp.userData.implantMat = impMat;
+      anchorX = 1.42;
+    } else if (toolId === 'repairGel') {
+      // 3D KIRIK DİŞ ONARIM KALEMİ: Parlak buz mavisi şekillendirme ucu + kristal ışık halkası!
+      const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x0984e3, roughness: 0.18, clearcoat: 0.95 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0x74f0ff });
+      const nib = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.30, 14), glowMat);
+      nib.rotation.z = Math.PI * 0.5;
+      nib.position.set(0.14, 0, 0);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.22, 14), chromeMat);
+      collar.rotation.z = Math.PI * 0.5;
+      collar.position.set(0.40, 0, 0);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.115, 0.92, 18), bodyMat);
+      body.rotation.z = Math.PI * 0.5;
+      body.position.set(0.96, 0, 0);
+      grp.add(nib, collar, body);
+      anchorX = 1.40;
+    } else if (toolId === 'breathSpray') {
+      // 3D NANELİ AĞIZ FERAHLIK SPREYİ: Zümrüt nane şişesi + ferahlık sis konisi!
+      const bottleMat = new THREE.MeshPhysicalMaterial({ color: 0x26de81, roughness: 0.20, clearcoat: 0.90 });
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.24, 14), chromeMat);
+      nozzle.rotation.z = Math.PI * 0.5;
+      nozzle.position.set(0.46, 0, 0);
+      const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.72, 20), bottleMat);
+      bottle.rotation.z = Math.PI * 0.5;
+      bottle.position.set(0.94, 0, 0);
+      const mistCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.55, 18, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x55efc4, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false })
+      );
+      mistCone.rotation.z = -Math.PI * 0.5;
+      mistCone.position.set(0.12, 0, 0);
+      mistCone.visible = false;
+      grp.add(nozzle, bottle, mistCone);
+      grp.userData.mistCone = mistCone;
+      anchorX = 1.30;
     }
 
     const cableAnchor = new THREE.Object3D();

@@ -9,7 +9,71 @@ import '../models/dental_models.dart';
 import '../models/shop_item.dart';
 import 'sound_service.dart';
 
-/// Oyunun tüm kalıcı verisini (altın, elmas, leveller, yıldızlar, açılan kediler ve mağaza ürünleri) yöneten sınıf
+/// Klinik Rütbe / Diploma Kademesi
+class ClinicRank {
+  final String title;
+  final String emoji;
+  final int minStars;
+  final int nextTierStars;
+
+  const ClinicRank({
+    required this.title,
+    required this.emoji,
+    required this.minStars,
+    required this.nextTierStars,
+  });
+}
+
+/// Tedavi Önce / Sonra Gülüş Fotoğrafı Albüm Kaydı
+class SmileAlbumEntry {
+  final String id;
+  final String catId;
+  final String catName;
+  final int levelNumber;
+  final int stars;
+  final String diagnosis;
+  final String? beforeBase64;
+  final String? afterBase64;
+  final String dateLabel;
+
+  const SmileAlbumEntry({
+    required this.id,
+    required this.catId,
+    required this.catName,
+    required this.levelNumber,
+    required this.stars,
+    required this.diagnosis,
+    this.beforeBase64,
+    this.afterBase64,
+    required this.dateLabel,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'catId': catId,
+        'catName': catName,
+        'levelNumber': levelNumber,
+        'stars': stars,
+        'diagnosis': diagnosis,
+        'beforeBase64': beforeBase64,
+        'afterBase64': afterBase64,
+        'dateLabel': dateLabel,
+      };
+
+  static SmileAlbumEntry fromJson(Map<String, dynamic> m) => SmileAlbumEntry(
+        id: (m['id'] as String?) ?? '',
+        catId: (m['catId'] as String?) ?? 'cat_boncuk',
+        catName: (m['catName'] as String?) ?? 'Kedi',
+        levelNumber: (m['levelNumber'] as num?)?.toInt() ?? 1,
+        stars: (m['stars'] as num?)?.toInt() ?? 3,
+        diagnosis: (m['diagnosis'] as String?) ?? 'Diş Bakımı',
+        beforeBase64: m['beforeBase64'] as String?,
+        afterBase64: m['afterBase64'] as String?,
+        dateLabel: (m['dateLabel'] as String?) ?? '',
+      );
+}
+
+/// Oyunun tüm kalıcı verisini (altın, elmas, leveller, yıldızlar, klinik rütbesi, albüm ve mağaza) yöneten sınıf
 class GameState extends ChangeNotifier {
   static const String _storageKey = 'pati_discisi_save_v1';
 
@@ -23,12 +87,14 @@ class GameState extends ChangeNotifier {
   String? _lastDailyRewardDate;
 
   final Map<int, int> _levelStars = {};
+  final List<SmileAlbumEntry> _smileAlbum = [];
   final Set<String> _ownedIds = {
     'cat_pamuk',
     'cat_boncuk',
     'theme_classic',
     'acc_bow_classic',
     'acc_doctor_hat',
+    'implant_pearl',
     'fill_strawberry',
     'fill_sky',
     'fill_lemon',
@@ -63,6 +129,61 @@ class GameState extends ChangeNotifier {
 
   int get totalStars => _levelStars.values.fold(0, (a, b) => a + b);
   int get maxPossibleStars => kLevels.length * 3;
+
+  List<SmileAlbumEntry> get smileAlbum => List.unmodifiable(_smileAlbum);
+
+  /// Kazanılan yıldızlara göre Klinik Rütbe & Diploma unvanı!
+  ClinicRank get clinicRank {
+    final s = totalStars;
+    if (s >= 24) {
+      return const ClinicRank(
+        title: 'Başhekim Neva',
+        emoji: '👑',
+        minStars: 24,
+        nextTierStars: 30,
+      );
+    }
+    if (s >= 16) {
+      return const ClinicRank(
+        title: 'Gülüş Mimarı',
+        emoji: '✨',
+        minStars: 16,
+        nextTierStars: 24,
+      );
+    }
+    if (s >= 9) {
+      return const ClinicRank(
+        title: 'Röntgen Uzmanı',
+        emoji: '🩻',
+        minStars: 9,
+        nextTierStars: 16,
+      );
+    }
+    if (s >= 4) {
+      return const ClinicRank(
+        title: 'Pati Doktoru',
+        emoji: '🩺',
+        minStars: 4,
+        nextTierStars: 9,
+      );
+    }
+    return const ClinicRank(
+      title: 'Stajyer Dişçi',
+      emoji: '🦷',
+      minStars: 0,
+      nextTierStars: 4,
+    );
+  }
+
+  List<String> get unlockedImplantIds {
+    const all = [
+      'implant_pearl',
+      'implant_gold',
+      'implant_diamond',
+      'implant_rainbow',
+    ];
+    return all.where((id) => id == 'implant_pearl' || owns(id)).toList();
+  }
 
   int starsForLevel(int level) => _levelStars[level] ?? 0;
 
@@ -186,6 +307,15 @@ class GameState extends ChangeNotifier {
         if (ownedList != null) {
           _ownedIds.addAll(ownedList.whereType<String>());
         }
+        final albumList = data['smileAlbum'] as List<dynamic>?;
+        if (albumList != null) {
+          _smileAlbum.clear();
+          for (final item in albumList) {
+            if (item is Map<String, dynamic>) {
+              _smileAlbum.add(SmileAlbumEntry.fromJson(item));
+            }
+          }
+        }
       }
     } catch (_) {
       // İlk açılış veya test ortamı — varsayılan değerlerle başla
@@ -216,6 +346,7 @@ class GameState extends ChangeNotifier {
         'equippedAccessoryId': _equippedAccessoryId,
         'levelStars': _levelStars.map((k, v) => MapEntry(k.toString(), v)),
         'ownedIds': _ownedIds.toList(),
+        'smileAlbum': _smileAlbum.take(12).map((e) => e.toJson()).toList(),
       };
       await prefs.setString(_storageKey, jsonEncode(payload));
     } catch (_) {}
@@ -277,7 +408,15 @@ class GameState extends ChangeNotifier {
     await _save();
   }
 
-  /// Oyun içi Altın veya Elmas ile ürün satın alma
+  /// Tedavi sonrası Önce / Sonra Gülüş Kartını Klinik Albümüne kaydeder
+  Future<void> addSmileAlbumEntry(SmileAlbumEntry entry) async {
+    _smileAlbum.insert(0, entry);
+    if (_smileAlbum.length > 12) {
+      _smileAlbum.removeRange(12, _smileAlbum.length);
+    }
+    notifyListeners();
+    await _save();
+  }
   Future<bool> buyWithCurrency(ShopItem item) async {
     if (item.currency == PurchaseCurrency.realMoney) return false;
     if (owns(item.id) && item.bonusCoins == 0 && item.bonusGems == 0) {

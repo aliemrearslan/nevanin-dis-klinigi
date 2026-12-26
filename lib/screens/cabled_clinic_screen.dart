@@ -2562,6 +2562,13 @@ class _CabledHandpiecePainter extends CustomPainter {
       case DentalTool.stickerPlacer:
         canvas.drawCircle(const Offset(-36, -4), 10, Paint()..color = const Color(0xFFFFD32A));
         break;
+      case DentalTool.gumGel:
+      case DentalTool.toothExtractor:
+      case DentalTool.implantPlacer:
+      case DentalTool.repairGel:
+      case DentalTool.breathSpray:
+        canvas.drawCircle(const Offset(-36, -4), 9, Paint()..color = const Color(0xFF55EFC4));
+        break;
     }
 
     canvas.restore();
@@ -2593,6 +2600,16 @@ class _CabledHandpiecePainter extends CustomPainter {
         return const Color(0xFF00A8FF);
       case DentalTool.stickerPlacer:
         return const Color(0xFFFFD32A);
+      case DentalTool.gumGel:
+        return const Color(0xFFFF85B3);
+      case DentalTool.toothExtractor:
+        return const Color(0xFF9B59B6);
+      case DentalTool.implantPlacer:
+        return const Color(0xFF00B894);
+      case DentalTool.repairGel:
+        return const Color(0xFF0984E3);
+      case DentalTool.breathSpray:
+        return const Color(0xFF26DE81);
     }
   }
 

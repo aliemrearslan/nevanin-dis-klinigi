@@ -1187,16 +1187,64 @@ window.CatModels3D = (function () {
           enamelMesh.userData = { toothIndex: i };
           toothGroup.add(enamelMesh);
 
-          // Her dişin kökünü gerçekçi saran 3D diş eti yakası (gingival collar!)
+          // Her dişin kökünü gerçekçi saran 3D diş eti yakası (kızarmış iltihaplı diş etinde kırmızı şiş görünür!)
           const gumDir = isUpper ? 1 : -1;
+          const collarMat = pinkGumMat.clone();
           const collar = new THREE.Mesh(
             new THREE.TorusGeometry(isMolar ? 0.098 : 0.084, 0.026, 10, 20),
-            pinkGumMat
+            collarMat
           );
           collar.rotation.x = Math.PI * 0.5;
           collar.scale.set(1.06, 0.84, 1.0);
           collar.position.set(0, gumDir * 0.105, 0);
           toothGroup.add(collar);
+
+          // Diş çekilince açılan koyu pembe 3D boş diş yuvası (yeni implant takılana kadar görünür!)
+          const socketRing = new THREE.Mesh(
+            new THREE.CircleGeometry(0.074, 18),
+            new THREE.MeshBasicMaterial({ color: 0x450b1d, side: THREE.DoubleSide })
+          );
+          socketRing.position.set(0, gumDir * 0.075, 0.055 + zOff);
+          socketRing.visible = false;
+          toothGroup.add(socketRing);
+
+          // Kırık diş ucu göstergesi (kırık uçlu koyu zikzak parça — onarım jeliyle kaybolur!)
+          const brokenCap = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.052, 0),
+            new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92 })
+          );
+          brokenCap.scale.set(1.35, 0.55, 0.65);
+          brokenCap.position.set(0.015, -gumDir * 0.068, 0.075 + zOff);
+          brokenCap.visible = false;
+          toothGroup.add(brokenCap);
+
+          // Röntgen tarayıcıyla parlayan 3D diş kökü + kırmızı hasta uyarı feneri!
+          const xrayRootGroup = new THREE.Group();
+          const rootMesh = new THREE.Mesh(
+            new THREE.ConeGeometry(0.042, 0.18, 12),
+            new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.72, wireframe: true })
+          );
+          rootMesh.position.set(0, gumDir * 0.14, 0.02);
+          if (!isUpper) rootMesh.rotation.z = Math.PI;
+          const xrayBeacon = new THREE.Mesh(
+            new THREE.SphereGeometry(0.056, 14, 12),
+            new THREE.MeshBasicMaterial({ color: 0xff2e55, transparent: true, opacity: 0.90 })
+          );
+          xrayBeacon.position.set(0, 0.01, 0.10 + zOff);
+          xrayRootGroup.add(rootMesh, xrayBeacon);
+          xrayRootGroup.visible = false;
+          toothGroup.add(xrayRootGroup);
+
+          // Ağız kokusu komik yeşil duman bulutu (ferahlık spreyiyle eriyip gider!)
+          const breathCloud = new THREE.Group();
+          const breathMat = new THREE.MeshBasicMaterial({ color: 0x7bed48, transparent: true, opacity: 0.56 });
+          for (let bc = 0; bc < 3; bc++) {
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055 + bc * 0.012, 12, 10), breathMat);
+            puff.position.set((bc - 1) * 0.055, (bc % 2) * 0.03, 0.15 + zOff + bc * 0.02);
+            breathCloud.add(puff);
+          }
+          breathCloud.visible = false;
+          toothGroup.add(breathCloud);
 
           // Diş yüzeyinde belirgin koyu yeşilimsi-kahve plak lekesi (fırçaladıkça gözle görülür şekilde küçülüp silinir!)
           const plaqueFilmMat = new THREE.MeshStandardMaterial({
@@ -1347,11 +1395,22 @@ window.CatModels3D = (function () {
             index: i,
             data: td,
             baseScale: toothFitScale,
+            basePos: toothGroup.position.clone(),
+            baseRotY: toothGroup.rotation.y,
+            curCrooked: td.crookedAngle || 0,
             popT: 0,
             zOff,
             group: toothGroup,
             enamelMesh,
             toothMat,
+            collar,
+            collarMat,
+            socketRing,
+            brokenCap,
+            xrayRootGroup,
+            xrayBeacon,
+            breathCloud,
+            breathMat,
             plaqueFilm,
             plaqueFilmMat,
             tartarGroup,

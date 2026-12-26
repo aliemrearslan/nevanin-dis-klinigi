@@ -107,6 +107,25 @@
     filter: drop-shadow(0 5px 8px rgba(0,0,0,0.30));
   }
 
+  /* Hasta Dosyası & Yeni Alet Açılış Bannerı (Klinikte 2.8 sn şıkça belirip kaybolur) */
+  #diagnosis-banner {
+    position: fixed; top: calc(158px + env(safe-area-inset-top, 0px)); left: 50%;
+    transform: translate(-50%, -18px); z-index: 32; max-width: 90vw; pointer-events: none;
+    background: linear-gradient(135deg, rgba(36, 30, 68, 0.95), rgba(62, 46, 108, 0.95));
+    color: #fff; border: 2.5px solid #ffd32a; border-radius: 22px;
+    padding: 10px 18px; text-align: center; opacity: 0;
+    box-shadow: 0 10px 26px rgba(15, 12, 36, 0.36);
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+  #diagnosis-banner.show { opacity: 1; transform: translate(-50%, 0); }
+  #diagnosis-banner .db-tag {
+    display: inline-block; background: #ffd32a; color: #261c42;
+    font-size: 10.5px; font-weight: 900; padding: 2px 10px; border-radius: 12px;
+    margin-bottom: 4px; letter-spacing: 0.4px;
+  }
+  #diagnosis-banner .db-main { font-size: 13px; font-weight: 900; line-height: 1.3; }
+  #diagnosis-banner .db-sub { font-size: 11px; font-weight: 700; color: #8cf5e8; margin-top: 2px; }
+
   #flying-blob {
     position: fixed; width: 32px; height: 32px; border-radius: 50%; z-index: 40;
     pointer-events: none; display: none;
@@ -122,6 +141,7 @@
 <div id="canvas-wrap"></div>
 
 <div id="step-pill"><span id="step-pill-text">1/9 • Şeker &amp; Yemekleri Al</span><div id="step-prog-track"><div id="step-prog-fill"></div></div></div>
+<div id="diagnosis-banner"><div class="db-tag" id="db-tag">HASTA DOSYASI</div><div class="db-main" id="db-main"></div><div class="db-sub" id="db-sub"></div></div>
 <div id="toast"></div>
 <div id="swipe-hint">← Kedileri kaydırıp diğerlerini gör →</div>
 <div id="waiting-hint">🐾 Muayene etmek istediğin kediye dokun</div>
@@ -152,6 +172,7 @@
     unlockedFillings: ['fill_strawberry', 'fill_sky', 'fill_lemon', 'fill_mint', 'fill_lavender'],
     unlockedBrackets: ['brace_classic_pink', 'brace_classic_blue'],
     unlockedAccessoryIds: ['acc_bow_classic', 'acc_doctor_hat'],
+    unlockedImplantIds: ['implant_pearl'],
     equippedThemeId: 'theme_classic',
     equippedAccessoryId: 'none',
     stickersUnlocked: false,
@@ -223,19 +244,31 @@
   ];
   const PASTE_COLORS = PASTE_OPTIONS.map((p) => p.color);
 
+  const IMPLANTS = [
+    { id: 'implant_pearl', name: 'İnci Beyaz', icon: '🦷', color: '#ffffff', metalness: 0.05, roughness: 0.12, free: true },
+    { id: 'implant_gold', name: 'Altın Diş', icon: '👑', color: '#ffd32a', metalness: 0.88, roughness: 0.16, free: false },
+    { id: 'implant_diamond', name: 'Elmas Diş', icon: '💎', color: '#74f0ff', metalness: 0.25, roughness: 0.05, free: false },
+    { id: 'implant_rainbow', name: 'Gökkuşağı', icon: '🌈', color: '#ff85d0', metalness: 0.35, roughness: 0.10, rainbow: true, free: false },
+  ];
+
   const STEP_TITLES = {
-    xrayScanner: 'Röntgen ile Gizli Çürük Bul',
-    tweezers: 'Şeker & Yemekleri Temizle',
-    scaler: 'Tartar & Lekeleri Kazı',
-    germVacuum: 'Mikropları Vakumla Çek',
-    drill: 'Çürükleri Matkapla Temizle',
-    fillingApplicator: 'Renkli Dolgu Yap',
-    uvLight: 'UV Işıkla Dolguyu Sertleştir',
-    toothpaste: 'Sarı Dişlere Macun Sür',
-    toothbrush: 'Fırçala & Bembeyaz Yap',
-    waterSprayer: 'Su ile Köpükleri Yıka',
-    bracePlacer: 'Sırayla Diş Teli Tak',
-    stickerPlacer: 'Diş Süsle & Kediyi Giydir!',
+    xrayScanner: '🩻 Röntgenle Gizli Hasta Dişi Bul',
+    tweezers: '🥢 Şeker & Kılçıkları Al',
+    scaler: '✨ Sarı Tartar & Lekeleri Kazı',
+    germVacuum: '🦠 Zıplayan Mikropları Vakumla',
+    gumGel: '💗 Kızarmış Diş Etini İyileştir',
+    toothExtractor: '🦷 Sallanan Çürük Dişi Çek',
+    implantPlacer: '🌟 Boş Yuvaya Yeni Diş Tak',
+    drill: '🌀 Çürükleri Matkapla Temizle',
+    fillingApplicator: '🎨 Renkli Dolgu Seç & Uygula',
+    uvLight: '💡 UV Işıkla Dolguyu Kurut',
+    repairGel: '✨ Kırık Dişi Jelle Onar',
+    toothpaste: '🪥 Dişlere Macun Sür',
+    toothbrush: '🫧 Fırçala & Bembeyaz Yap',
+    waterSprayer: '💧 Su ile Köpükleri Durula',
+    breathSpray: '🌿 Naneli Ferahlık Spreyi Sık',
+    bracePlacer: '😬 Sırayla Tel Tak & Dişleri Düzelt',
+    stickerPlacer: '⭐ Diş Süsle & Kediyi Giydir!',
   };
 
   // ==================== KOYU PASTEL SERAMİK FAYANS ZEMİN + SİHİRLİ 3D KLİNİK TEMALARI ====================
@@ -358,7 +391,7 @@
   const initWaitScale = Math.max(1.0, 0.94 / Math.max(0.36, window.innerWidth / window.innerHeight));
   camera.position.set(2.15, 0.28, 9.0 * initWaitScale);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
@@ -605,12 +638,55 @@
       badgePlane.userData = { waitingCatId: cat.id };
       waitingGroup.add(badgePlane);
 
+      // Bekleme salonunda her kedinin başının üstünde kendi hastalığını gösteren canlı belirti balonu!
+      const symText = cat.waitingThought || '🦷 Dişime bak!';
+      const symCv = document.createElement('canvas');
+      symCv.width = 256; symCv.height = 64;
+      const sctx = symCv.getContext('2d');
+      sctx.fillStyle = 'rgba(255, 253, 245, 0.95)';
+      sctx.strokeStyle = unlocked ? '#6c5ce7' : '#ff9f43';
+      sctx.lineWidth = 6;
+      sctx.beginPath(); sctx.roundRect(6, 6, 244, 52, 24); sctx.fill(); sctx.stroke();
+      sctx.fillStyle = '#2d2a4a'; sctx.font = 'bold 23px -apple-system, sans-serif';
+      sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+      sctx.fillText(symText, 128, 33);
+      const symPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.52, 0.38),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(symCv), transparent: true })
+      );
+      symPlane.position.set(idx * spacing, 0.72, 0.45);
+      symPlane.userData = { waitingCatId: cat.id };
+      waitingGroup.add(symPlane);
+
+      // Belirti görseli: ağrıyan yanak şişliği / kızarıklık veya yeşil nefes bulutu!
+      let symptomFx = null;
+      if (cat.symptomCode === 'breath') {
+        symptomFx = new THREE.Group();
+        const pm = new THREE.MeshBasicMaterial({ color: 0x7bed48, transparent: true, opacity: 0.55 });
+        for (let bp = 0; bp < 2; bp++) {
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.11 + bp * 0.04, 10, 10), pm);
+          sp.position.set(0.24 + bp * 0.16, -0.18 + bp * 0.12, 0.72);
+          symptomFx.add(sp);
+        }
+        symptomFx.position.set(idx * spacing, 0, 0);
+        waitingGroup.add(symptomFx);
+      } else if (cat.symptomCode === 'cavity' || cat.symptomCode === 'extract' || cat.symptomCode === 'broken') {
+        // Sevimli pembe yanak ağrı bandı / şiş yanak belirtisi
+        const cheekPatch = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 12, 10),
+          new THREE.MeshBasicMaterial({ color: 0xff7675, transparent: true, opacity: 0.48 })
+        );
+        cheekPatch.scale.set(1.2, 0.9, 0.5);
+        cheekPatch.position.set(0.36, -0.12, 0.56);
+        rig.headGroup.add(cheekPatch);
+      }
+
       rig.root.traverse((obj) => { obj.userData.waitingCatId = cat.id; });
       if (unlocked && appState.equippedAccessoryId && appState.equippedAccessoryId !== 'none') {
         rig.accessorySlot.add(CatModels3D.buildAccessoryMesh(appState.equippedAccessoryId));
       }
       waitingGroup.add(rig.root);
-      waitingCats.push({ rig, cat, idx, unlocked, lockMesh, jumpT: 0 });
+      waitingCats.push({ rig, cat, idx, unlocked, lockMesh, symPlane, symptomFx, jumpT: 0 });
     });
   }
 
@@ -697,6 +773,10 @@
   let loadedFilling = null;
   let selectedBracket = BRACKETS[0];
   let selectedPasteColor = PASTE_COLORS[0];
+  let selectedImplant = IMPLANTS[0];
+  let beforePhotoDataUrl = null;
+  let beforeCaptured = false;
+  let diagnosisTimer = null;
   let zoomMode = 'mouth'; // 'mouth' (örnekteki yakın net ağız!) | 'full' (tam kedi bakışı)
   let sitAnimT = 1.0; // 0 -> 1 kedinin dişçi koltuğuna zıplayıp oturma animasyonu!
   let clinicZoomProgress = 0; // 0 -> 1 yumuşak yakınlaşma animasyonu
@@ -729,21 +809,64 @@
 
   function buildStepQueue(level, teeth) {
     const q = [];
-    if (level.enableXray && teeth.some((d) => d.hasHiddenCavity)) q.push('xrayScanner');
+    if (level.enableXray && teeth.some((d) => d.hasHiddenCavity || d.needsExtraction)) q.push('xrayScanner');
     if (teeth.some((d) => d.debris && d.debris !== 'none')) q.push('tweezers');
     if (teeth.some((d) => (d.plaqueLevel || 0) > 0.05)) q.push('scaler');
     if (level.enableGerms && teeth.some((d) => (d.germCount || 0) > 0)) q.push('germVacuum');
+    if (level.enableGumCare && teeth.some((d) => d.hasInflamedGum)) q.push('gumGel');
+    if (teeth.some((d) => d.needsExtraction)) {
+      q.push('toothExtractor');
+      q.push('implantPlacer');
+    }
     if (teeth.some((d) => d.hasCavity || d.hasHiddenCavity)) {
       q.push('drill');
       q.push('fillingApplicator');
       if (level.enableUvLight) q.push('uvLight');
     }
+    if (teeth.some((d) => d.isBroken)) q.push('repairGel');
     q.push('toothpaste');
     q.push('toothbrush');
     q.push('waterSprayer');
+    if (level.enableBreathSpray && teeth.some((d) => d.hasBadBreath)) q.push('breathSpray');
     if (teeth.some((d) => d.needsBracket)) q.push('bracePlacer');
     q.push('stickerPlacer');
     return q;
+  }
+
+  function captureSmileThumbnail() {
+    try {
+      renderer.render(scene, camera);
+      const src = renderer.domElement;
+      const out = document.createElement('canvas');
+      out.width = 240;
+      out.height = 180;
+      const octx = out.getContext('2d');
+      const sw = src.width, sh = src.height;
+      const cropW = Math.min(sw, sh * (4 / 3));
+      const cropH = cropW * (3 / 4);
+      const sx = (sw - cropW) * 0.5;
+      const sy = (sh - cropH) * 0.5;
+      octx.drawImage(src, sx, sy, cropW, cropH, 0, 0, 240, 180);
+      return out.toDataURL('image/jpeg', 0.65);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function showDiagnosisBanner(cat, level) {
+    const el = document.getElementById('diagnosis-banner');
+    if (!el) return;
+    const tagEl = document.getElementById('db-tag');
+    const mainEl = document.getElementById('db-main');
+    const subEl = document.getElementById('db-sub');
+    const isNewTool = level.unlockNote && level.unlockNote.indexOf('YENİ') >= 0;
+    tagEl.textContent = isNewTool ? '🎉 YENİ ALET AÇILDI!' : `📋 LEVEL ${level.levelNumber} • HASTA DOSYASI`;
+    mainEl.textContent = `${cat.name}: ${level.diagnosisSummary || cat.waitingThought || 'Diş Kontrolü'}`;
+    subEl.textContent = level.unlockNote || '';
+    el.classList.add('show');
+    if (isNewTool) DentalAudio.playNewToolFanfare();
+    clearTimeout(diagnosisTimer);
+    diagnosisTimer = setTimeout(() => { el.classList.remove('show'); }, 3600);
   }
 
   function loadClinicSession(payload) {
@@ -754,6 +877,8 @@
     startTimeMs = performance.now();
     lastInteractMs = performance.now();
     treatmentCompletedSent = false;
+    beforePhotoDataUrl = null;
+    beforeCaptured = false;
     loadedFilling = null;
     xrayActive = false;
     qaForceSpray = false;
@@ -798,6 +923,7 @@
     jawCurrent = 0.02;
     jawTarget = 0.02;
     DentalAudio.playMeow('greet');
+    showDiagnosisBanner(payload.cat, payload.level);
     setTimeout(() => { jawTarget = 0.62; }, 1180);
     reportClinicProgress();
   }
@@ -826,6 +952,11 @@
       if (activeToolId === 'bracePlacer' && activeToolMesh.userData.tipHolder) {
         activeToolMesh.userData.tipHolder.add(CatModels3D.createBracketMesh(selectedBracket.style, selectedBracket.color));
       }
+      if (activeToolId === 'implantPlacer' && activeToolMesh.userData.implantMat) {
+        activeToolMesh.userData.implantMat.color.set(selectedImplant.color);
+        activeToolMesh.userData.implantMat.metalness = selectedImplant.metalness || 0.05;
+        activeToolMesh.userData.implantMat.roughness = selectedImplant.roughness || 0.12;
+      }
     }
 
     const pillText = document.getElementById('step-pill-text');
@@ -847,21 +978,32 @@
     if (skipped) {
       activeCatRig.toothObjects.forEach((to) => {
         const d = to.data;
-        if (activeToolId === 'xrayScanner' && d.hasHiddenCavity) { d.xrayRevealed = true; d.hasCavity = true; }
+        if (activeToolId === 'xrayScanner' && (d.hasHiddenCavity || d.needsExtraction)) {
+          d.xrayRevealed = true;
+          if (d.hasHiddenCavity) d.hasCavity = true;
+        }
         else if (activeToolId === 'tweezers') d.debris = 'none';
         else if (activeToolId === 'scaler') d.plaqueLevel = 0;
         else if (activeToolId === 'germVacuum') d.germCount = 0;
+        else if (activeToolId === 'gumGel') { d.hasInflamedGum = false; d.gumHealProgress = 1.0; }
+        else if (activeToolId === 'toothExtractor' && d.needsExtraction) { d.isExtracted = true; d.extractProgress = 1.0; }
+        else if (activeToolId === 'implantPlacer' && d.needsExtraction && d.isExtracted) {
+          d.hasImplant = true; d.implantStyle = selectedImplant.id;
+        }
         else if (activeToolId === 'drill' && d.hasCavity) d.decayCleanProgress = 1.0;
         else if (activeToolId === 'fillingApplicator' && d.hasCavity && !d.appliedFilling) {
           d.appliedFilling = { id: FILLINGS[0].id, color: FILLINGS[0].color };
           if (!currentLevel.enableUvLight) d.uvCureProgress = 1.0;
         }
         else if (activeToolId === 'uvLight' && d.hasCavity) d.uvCureProgress = 1.0;
+        else if (activeToolId === 'repairGel' && d.isBroken) { d.repairProgress = 1.0; d.isBroken = false; }
         else if (activeToolId === 'toothpaste') { d.hasToothpaste = true; d.pasteColor = selectedPasteColor; }
         else if (activeToolId === 'toothbrush') { d.brushProgress = 1.0; d.foamLevel = 1.0; }
         else if (activeToolId === 'waterSprayer') { d.foamLevel = 0; d.isRinsed = true; }
+        else if (activeToolId === 'breathSpray') { d.hasBadBreath = false; d.breathCleanProgress = 1.0; }
         else if (activeToolId === 'bracePlacer' && d.needsBracket && !d.hasBracket) {
           d.hasBracket = true;
+          d.crookedAngle = 0;
           d.appliedBracketColor = selectedBracket.color;
           to.bracketHolder.add(CatModels3D.createBracketMesh(selectedBracket.style, selectedBracket.color));
         }
@@ -918,16 +1060,21 @@
 
   function toothNeedsCurrentTool(d) {
     switch (activeToolId) {
-      case 'xrayScanner': return d.hasHiddenCavity && !d.xrayRevealed;
+      case 'xrayScanner': return (d.hasHiddenCavity || d.needsExtraction) && !d.xrayRevealed;
       case 'tweezers': return !!(d.debris && d.debris !== 'none');
       case 'scaler': return (d.plaqueLevel || 0) > 0.05;
       case 'germVacuum': return (d.germCount || 0) > 0;
+      case 'gumGel': return !!d.hasInflamedGum;
+      case 'toothExtractor': return !!d.needsExtraction && !d.isExtracted;
+      case 'implantPlacer': return !!d.needsExtraction && !!d.isExtracted && !d.hasImplant;
       case 'drill': return d.hasCavity && (d.decayCleanProgress || 0) < 1.0;
       case 'fillingApplicator': return d.hasCavity && !d.appliedFilling;
       case 'uvLight': return currentLevel && currentLevel.enableUvLight && d.hasCavity && !!d.appliedFilling && (d.uvCureProgress || 0) < 1.0;
-      case 'toothpaste': return !d.hasToothpaste;
+      case 'repairGel': return !!d.isBroken && (d.repairProgress || 0) < 1.0;
+      case 'toothpaste': return !d.hasToothpaste && !(d.needsExtraction && d.isExtracted && !d.hasImplant);
       case 'toothbrush': return (d.brushProgress || 0) < 1.0;
       case 'waterSprayer': return !d.isRinsed;
+      case 'breathSpray': return !!d.hasBadBreath;
       case 'bracePlacer': return d.needsBracket && !d.hasBracket && d.bracketOrder === getNextBracketOrder();
       default: return false;
     }
@@ -948,16 +1095,83 @@
     const preBrushCol = dirtyYellow.clone().lerp(tartarTint, plaque * 0.45);
     const finalCol = preBrushCol.lerp(cleanWhite, brushP);
 
-    to.toothMat.color.copy(finalCol);
-    to.toothMat.roughness = 0.62 - brushP * 0.54;
-    to.toothMat.clearcoat = 0.14 + brushP * 0.86;
-    to.toothMat.emissive.setHex(xrayActive ? 0x005c7a : (d.isRinsed ? 0x10151c : 0x000000));
+    // 1) ÇEKİLECEK SALLANAN DİŞ / BOŞ YUVA / YENİ 3D İMPLANT DİŞ!
+    const isEmptySocket = !!(d.needsExtraction && d.isExtracted && !d.hasImplant);
+    const isDiseasedWobbly = !!(d.needsExtraction && !d.isExtracted);
+    to.enamelMesh.visible = !isEmptySocket;
+    if (to.socketRing) to.socketRing.visible = isEmptySocket;
+
+    if (d.hasImplant) {
+      const imp = IMPLANTS.find((im) => im.id === d.implantStyle) || IMPLANTS[0];
+      to.toothMat.color.set(imp.color);
+      to.toothMat.metalness = imp.metalness || 0.05;
+      to.toothMat.roughness = imp.roughness || 0.10;
+      to.toothMat.clearcoat = 1.0;
+      to.toothMat.emissive.setHex(imp.id === 'implant_diamond' ? 0x164a5c : imp.id === 'implant_gold' ? 0x3b2800 : 0x10151c);
+    } else if (isDiseasedWobbly) {
+      // Kurtarılamaz sallanan koyu mor-siyah çürük diş (penseyle çekilmesi gerektiği 100% belli!)
+      to.toothMat.color.setHex(0x4b2c40);
+      to.toothMat.metalness = 0.0;
+      to.toothMat.roughness = 0.88;
+      to.toothMat.clearcoat = 0.05;
+      to.toothMat.emissive.setHex(xrayActive ? 0x801030 : 0x1a040c);
+    } else {
+      to.toothMat.color.copy(finalCol);
+      to.toothMat.metalness = 0.0;
+      to.toothMat.roughness = 0.62 - brushP * 0.54;
+      to.toothMat.clearcoat = 0.14 + brushP * 0.86;
+      to.toothMat.emissive.setHex(xrayActive ? 0x005c7a : (d.isRinsed ? 0x10151c : 0x000000));
+    }
     to.toothMat.wireframe = xrayActive;
+
+    // 2) KIZARMIŞ / HASSAS DİŞ ETİ YAKASI (Diş Eti Jeliyle şişkin kırmızıdan sağlıklı pembeye döner!)
+    if (to.collar && to.collarMat) {
+      if (d.hasInflamedGum) {
+        const heal = d.gumHealProgress || 0;
+        to.collarMat.color.setHex(0xe82a45).lerp(new THREE.Color(0xc4687c), heal);
+        const swell = 1.0 + (1.0 - heal) * 0.24;
+        to.collar.scale.set(1.06 * swell, 0.84 * swell, swell);
+      } else {
+        to.collarMat.color.setHex(0xc4687c);
+        to.collar.scale.set(1.06, 0.84, 1.0);
+      }
+    }
+
+    // 3) KIRIK DİŞ ONARIMI (Kırıkken kısa & zikzak uçlu; onarım jeliyle eski pürüzsüz boyuna büyür!)
+    if (to.brokenCap) {
+      const rep = d.repairProgress || 0;
+      const showBroken = !!d.isBroken && rep < 1.0 && !isEmptySocket && !xrayActive;
+      to.brokenCap.visible = showBroken;
+      if (showBroken) {
+        to.brokenCap.scale.set(1.35 * (1 - rep), 0.55 * (1 - rep), 0.65 * (1 - rep));
+        to.enamelMesh.scale.set(1.0, 0.68 + rep * 0.32, 1.0);
+      } else {
+        to.enamelMesh.scale.set(1.0, 1.0, 1.0);
+      }
+    }
+
+    // 4) CANLI RÖNTGEN KÖK & GİZLİ HASTA DİŞ FENERİ!
+    if (to.xrayRootGroup) {
+      const showXraySick = xrayActive && (d.hasHiddenCavity || d.needsExtraction) && !d.xrayRevealed;
+      to.xrayRootGroup.visible = showXraySick;
+    }
+
+    // 5) KOMİK YEŞİL AĞIZ KOKUSU BULUTU (Naneli sprey ile küçülüp yok olur!)
+    if (to.breathCloud) {
+      const bProg = d.breathCleanProgress || 0;
+      const showBreath = !!d.hasBadBreath && bProg < 1.0 && !xrayActive;
+      to.breathCloud.visible = showBreath;
+      if (showBreath) {
+        const sc = Math.max(0.15, 1.0 - bProg);
+        to.breathCloud.scale.setScalar(sc);
+        if (to.breathMat) to.breathMat.opacity = 0.56 * sc;
+      }
+    }
 
     // Sarı-yeşil yüzey plak filmi fırçaladıkça gözle görülür şekilde küçülüp silinir!
     if (to.plaqueFilm && to.plaqueFilmMat) {
       const filmAmt = Math.max(0, 1.0 - brushP * 1.12);
-      to.plaqueFilm.visible = filmAmt > 0.04 && !xrayActive;
+      to.plaqueFilm.visible = filmAmt > 0.04 && !xrayActive && !isEmptySocket && !isDiseasedWobbly && !d.hasImplant;
       to.plaqueFilmMat.opacity = filmAmt * 0.58;
       to.plaqueFilm.scale.set(0.92 * (0.35 + filmAmt * 0.65), 0.78 * (0.35 + filmAmt * 0.65), 0.24);
     }
@@ -1109,12 +1323,33 @@
     if (!fillEl || !activeCatRig) return;
     const ts = activeCatRig.toothObjects.map((o) => o.data);
     let pct = 0;
-    if (activeToolId === 'tweezers') {
+    if (activeToolId === 'xrayScanner') {
+      const sick = ts.filter((d) => d.hasHiddenCavity || d.needsExtraction);
+      pct = sick.length ? sick.filter((d) => !!d.xrayRevealed).length / sick.length : 1;
+    } else if (activeToolId === 'tweezers') {
       const rem = ts.filter((d) => d.debris && d.debris !== 'none').length;
       pct = Math.max(0, 1 - rem / Math.max(1, ts.length * 0.35));
     } else if (activeToolId === 'scaler') {
       const avg = ts.reduce((s, d) => s + (d.plaqueLevel || 0), 0) / Math.max(1, ts.length);
       pct = Math.max(0, 1 - avg * 2.2);
+    } else if (activeToolId === 'germVacuum') {
+      const rem = ts.reduce((s, d) => s + (d.germCount || 0), 0);
+      pct = Math.max(0, 1 - rem / Math.max(1, ts.length * 0.4));
+    } else if (activeToolId === 'gumGel') {
+      const rem = ts.filter((d) => !!d.hasInflamedGum).length;
+      pct = Math.max(0, 1 - rem / Math.max(1, 3));
+    } else if (activeToolId === 'toothExtractor') {
+      const exts = ts.filter((d) => !!d.needsExtraction);
+      pct = exts.length ? exts.filter((d) => !!d.isExtracted).length / exts.length : 1;
+    } else if (activeToolId === 'implantPlacer') {
+      const exts = ts.filter((d) => !!d.needsExtraction);
+      pct = exts.length ? exts.filter((d) => !!d.hasImplant).length / exts.length : 1;
+    } else if (activeToolId === 'repairGel') {
+      const brk = ts.filter((d) => d.isBroken || (d.repairProgress || 0) > 0);
+      pct = brk.length ? brk.reduce((s, d) => s + (d.repairProgress || 0), 0) / brk.length : 1;
+    } else if (activeToolId === 'breathSpray') {
+      const rem = ts.filter((d) => !!d.hasBadBreath).length;
+      pct = Math.max(0, 1 - rem / Math.max(1, 3));
     } else if (activeToolId === 'drill') {
       const cavs = ts.filter((d) => d.hasCavity);
       pct = cavs.length ? cavs.reduce((s, d) => s + (d.decayCleanProgress || 0), 0) / cavs.length : 1;
@@ -1192,6 +1427,31 @@
             h.add(CatModels3D.createBracketMesh(b.style, b.color));
           }
           buildSideShelf('bracePlacer');
+        });
+        shelf.appendChild(div);
+      });
+      shelf.classList.add('open');
+    } else if (toolId === 'implantPlacer') {
+      // YENİ 3D İMPLANT DİŞ SEÇİCİ (İnci Beyaz ücretsiz + Altın / Elmas / Gökkuşağı mağaza implantları!)
+      IMPLANTS.forEach((im) => {
+        const unlocked = im.free || (appState.unlockedImplantIds || []).includes(im.id);
+        const div = document.createElement('div');
+        div.className = 'jar-item' + (selectedImplant.id === im.id ? ' selected' : '');
+        const bg = im.rainbow ? 'linear-gradient(135deg,#ff5e99,#ffd32a,#2ed573,#45aaf2,#a55eea)' : im.color;
+        div.innerHTML = `<div style="width:34px;height:34px;border-radius:12px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:inset 2px 2px 5px rgba(255,255,255,0.7)">${im.icon}</div>` + (unlocked ? '' : `<div class="jar-lock">🔒</div>`);
+        div.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          DentalAudio.ensureCtx();
+          if (!unlocked) { notifyFlutter({ type: 'openShop' }); return; }
+          selectedImplant = im;
+          DentalAudio.playPop();
+          if (activeToolMesh && activeToolMesh.userData.implantMat) {
+            activeToolMesh.userData.implantMat.color.set(im.color);
+            activeToolMesh.userData.implantMat.metalness = im.metalness || 0.05;
+            activeToolMesh.userData.implantMat.roughness = im.roughness || 0.12;
+          }
+          showToast(`${im.name} hazır! Boş diş yuvasına dokun!`);
+          buildSideShelf('implantPlacer');
         });
         shelf.appendChild(div);
       });
@@ -1461,14 +1721,126 @@
 
     switch (activeToolId) {
       case 'xrayScanner':
-        if (d.hasHiddenCavity && !d.xrayRevealed) {
+        if ((d.hasHiddenCavity || d.needsExtraction) && !d.xrayRevealed) {
           d.xrayProgress = Math.min(1.0, (d.xrayProgress || 0) + 0.085);
           activeWorkProgress = d.xrayProgress;
-          if (Math.random() < 0.3) DentalAudio.playXrayBeep();
+          if (Math.random() < 0.38) DentalAudio.playXrayBeep();
           if (d.xrayProgress >= 1.0) {
-            d.xrayRevealed = true; d.hasCavity = true;
+            d.xrayRevealed = true;
+            if (d.hasHiddenCavity) d.hasCavity = true;
+            to.popT = 1.0;
             DentalAudio.playXrayBeep();
-            particles.spawn(wp, 'sparkle', 0x00f0ff, 14);
+            particles.spawn(wp, 'sparkle', 0x00f0ff, 18);
+            showToast(d.needsExtraction ? '⚠️ Röntgen: Sallanan hasta kök bulundu!' : '🩻 Gizli çürük tespit edildi!');
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'gumGel':
+        if (d.hasInflamedGum) {
+          d.gumHealProgress = Math.min(1.0, (d.gumHealProgress || 0) + 0.065);
+          activeWorkProgress = d.gumHealProgress;
+          if (Math.random() < 0.25) DentalAudio.playSprayMist();
+          particles.spawn(wp, 'sparkle', 0x55efc4, 3);
+          setCatMood('happy', 450);
+          if (d.gumHealProgress >= 1.0) {
+            d.hasInflamedGum = false;
+            to.popT = 1.0;
+            DentalAudio.playPop();
+            particles.spawn(wp, 'sparkle', 0xff9eb8, 16);
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'toothExtractor':
+        if (d.needsExtraction && !d.isExtracted) {
+          d.extractProgress = Math.min(1.0, (d.extractProgress || 0) + 0.068);
+          activeWorkProgress = d.extractProgress;
+          if (Math.random() < 0.22) DentalAudio.playSquish();
+          setCatMood('wince', 420);
+          if (d.extractProgress >= 1.0) {
+            // Sallanan diş eğlenceli "pıt-boing!" sesiyle dışarı fırlar!
+            const tWorld = new THREE.Vector3();
+            to.group.getWorldPosition(tWorld);
+            const pulledTooth = new THREE.Mesh(
+              new THREE.BoxGeometry(0.14, 0.17, 0.10),
+              new THREE.MeshStandardMaterial({ color: 0x4b2c40, roughness: 0.75 })
+            );
+            pulledTooth.position.copy(tWorld);
+            scene.add(pulledTooth);
+            flyingDebris3D.push({
+              mesh: pulledTooth,
+              vx: (to.index % 2 === 0 ? -1 : 1) * 1.05,
+              vy: 2.55,
+              vz: 1.70,
+              life: 1.45,
+            });
+            d.isExtracted = true;
+            d.extractProgress = 0;
+            DentalAudio.playBoingPull();
+            DentalAudio.playMeow('ouch');
+            particles.spawn(tWorld, 'sparkle', 0xffd32a, 20);
+            setCatMood('happy', 900);
+            reactionBounce = 0.85;
+            showToast('🦷 Pıt! Sallanan diş tertemiz çıktı!');
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'implantPlacer':
+        if (d.needsExtraction && d.isExtracted && !d.hasImplant) {
+          d.implantProgress = Math.min(1.0, (d.implantProgress || 0) + 0.085);
+          activeWorkProgress = d.implantProgress;
+          particles.spawn(wp, 'sparkle', selectedImplant.color, 3);
+          if (d.implantProgress >= 1.0) {
+            d.hasImplant = true;
+            d.implantStyle = selectedImplant.id;
+            to.popT = 1.0;
+            DentalAudio.playStraightenChime();
+            particles.spawn(wp, 'sparkle', selectedImplant.color, 22);
+            setCatMood('happy', 950);
+            reactionBounce = 0.9;
+            showToast(`🌟 Yepyeni ${selectedImplant.name} yerleştirildi!`);
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'repairGel':
+        if (d.isBroken && (d.repairProgress || 0) < 1.0) {
+          d.repairProgress = Math.min(1.0, (d.repairProgress || 0) + 0.052);
+          activeWorkProgress = d.repairProgress;
+          if (Math.random() < 0.25) DentalAudio.playSquish();
+          particles.spawn(wp, 'sparkle', 0x74f0ff, 4);
+          if (d.repairProgress >= 1.0) {
+            d.isBroken = false;
+            to.popT = 1.0;
+            DentalAudio.playPop();
+            particles.spawn(wp, 'sparkle', 0xffffff, 20);
+            setCatMood('happy', 850);
+            showToast('✨ Kırık diş yepyeni gibi onarıldı!');
+            activeWorkTooth = null;
+          }
+          syncToothVisual(to); reportClinicProgress();
+        }
+        break;
+      case 'breathSpray':
+        if (d.hasBadBreath) {
+          d.breathCleanProgress = Math.min(1.0, (d.breathCleanProgress || 0) + 0.072);
+          activeWorkProgress = d.breathCleanProgress;
+          if (activeToolMesh && activeToolMesh.userData.mistCone) activeToolMesh.userData.mistCone.visible = true;
+          if (Math.random() < 0.35) DentalAudio.playSprayMist();
+          particles.spawn(wp, 'sparkle', 0x55efc4, 4);
+          setCatMood('tickled', 500);
+          if (d.breathCleanProgress >= 1.0) {
+            d.hasBadBreath = false;
+            to.popT = 1.0;
+            DentalAudio.playPop();
+            particles.spawn(wp, 'sparkle', 0x26de81, 18);
+            activeWorkTooth = null;
           }
           syncToothVisual(to); reportClinicProgress();
         }
@@ -1678,13 +2050,18 @@
             activeWorkProgress = d.braceHoldProgress;
             if (d.braceHoldProgress >= 1.0) {
               d.hasBracket = true;
+              const wasCrooked = Math.abs(d.crookedAngle || 0) > 0.02;
+              d.crookedAngle = 0; // Tel takılınca çarpık diş gözle görülür şekilde hizalanır!
               const col = selectedBracket.rainbow
                 ? ['#ff5e99', '#ff9f43', '#ffd32a', '#2ed573', '#45aaf2', '#a55eea'][(d.bracketOrder - 1) % 6]
                 : selectedBracket.color;
               d.appliedBracketColor = col;
               to.bracketHolder.add(CatModels3D.createBracketMesh(selectedBracket.style, col));
               to.popT = 1.0;
-              if (selectedBracket.musical) DentalAudio.playHarpChime(d.bracketOrder - 1);
+              if (wasCrooked) {
+                DentalAudio.playStraightenChime();
+                showToast('😬✨ Çarpık diş inci gibi düzeldi!');
+              } else if (selectedBracket.musical) DentalAudio.playHarpChime(d.bracketOrder - 1);
               else DentalAudio.playBraceNote(d.bracketOrder - 1);
               particles.spawn(wp, 'sparkle', col, 20);
               setCatMood('happy', 900); reactionBounce = 0.85;
@@ -1716,8 +2093,15 @@
     treatmentCompletedSent = true;
     DentalAudio.playVictory();
     DentalAudio.playPurr();
+    const afterPhoto = captureSmileThumbnail();
     const elapsedSeconds = Math.max(1, Math.round((performance.now() - startTimeMs) / 1000));
-    notifyFlutter({ type: 'finishClinic', elapsedSeconds, mistakes });
+    notifyFlutter({
+      type: 'finishClinic',
+      elapsedSeconds,
+      mistakes,
+      beforePhoto: beforePhotoDataUrl,
+      afterPhoto,
+    });
   }
 
   // ==================== DOKUNMA / SÜRÜKLEME ====================
@@ -1769,6 +2153,7 @@
       if (activeToolMesh.userData.waterJet) activeToolMesh.userData.waterJet.visible = false;
       if (activeToolMesh.userData.vortex) activeToolMesh.userData.vortex.visible = false;
       if (activeToolMesh.userData.beam) activeToolMesh.userData.beam.visible = false;
+      if (activeToolMesh.userData.mistCone) activeToolMesh.userData.mistCone.visible = false;
     }
   });
 
@@ -1821,6 +2206,12 @@
           wc.lockMesh.rotation.y = Math.sin(tAccum * 1.2 + wc.idx) * 0.35;
           wc.lockMesh.position.y = -0.45 + Math.sin(tAccum * 1.8 + wc.idx) * 0.04;
         }
+        if (wc.symPlane) {
+          wc.symPlane.position.y = 0.72 + Math.sin(tAccum * 1.9 + wc.idx) * 0.045;
+        }
+        if (wc.symptomFx) {
+          wc.symptomFx.position.y = Math.sin(tAccum * 2.2 + wc.idx) * 0.06;
+        }
       });
     } else if (mode === 'clinic' && activeCatRig) {
       // 1) KEDİNİN DİŞÇİ KOLTUĞUNA ZIPLAMASI & OTURMASI + ÜST DİŞÇİ LAMBASININ AĞZA IŞIK TUTMASI!
@@ -1847,6 +2238,11 @@
       // 2) Kedi koltuğa oturup lamba yandıktan sonra kamera ağıza DAHA YAKIN ve NET makro çekime geçer!
       if (sitAnimT >= 0.78) {
         clinicZoomProgress = Math.min(1.0, clinicZoomProgress + dt * 1.15);
+      }
+      // Kedi koltuğa oturup ağzını açtığında sessizce ÖNCE (Before) fotoğraf karesini yakala!
+      if (!beforeCaptured && sitAnimT >= 1.0 && clinicZoomProgress >= 0.96 && jawCurrent >= 0.56) {
+        beforeCaptured = true;
+        beforePhotoDataUrl = captureSmileThumbnail();
       }
       const easeZoom = 1 - Math.pow(1 - clinicZoomProgress, 3);
       const aspectScale = Math.max(1.0, 0.72 / Math.max(0.36, camera.aspect));
@@ -1950,13 +2346,43 @@
       activeCatRig.tongueMesh.position.y = -0.15 + Math.cos(tAccum * (1.8 + tickleBlend * 1.5)) * 0.010;
 
       activeCatRig.toothObjects.forEach((to) => {
-        // İşlemi biten dişin etkileyici elastik 3D parıltı zıplaması!
+        const d = to.data;
+        // 1) Çarpık diş yumuşak hizalama animasyonu (tel takılınca crookedAngle 0'a kayar ve diş düzelir!)
+        const targetCrooked = d.crookedAngle || 0;
+        to.curCrooked = (to.curCrooked === undefined ? targetCrooked : to.curCrooked) +
+          (targetCrooked - (to.curCrooked === undefined ? targetCrooked : to.curCrooked)) * Math.min(1, dt * 4.5);
+
+        // 2) Sallanan çekilecek dişin canlı titreme / çekilirken esneme animasyonu!
+        let wobbleZ = 0, pullOutZ = 0, pullOutY = 0;
+        if (d.needsExtraction && !d.isExtracted) {
+          const ep = d.extractProgress || 0;
+          wobbleZ = Math.sin(tAccum * (ep > 0 ? 18 : 4.2) + to.index) * (0.09 + ep * 0.24);
+          pullOutZ = ep * 0.22;
+          pullOutY = (d.isUpper ? -1 : 1) * ep * 0.14;
+        }
+        to.group.rotation.z = to.curCrooked + wobbleZ;
+        if (to.basePos) {
+          to.group.position.set(
+            to.basePos.x + to.curCrooked * 0.06,
+            to.basePos.y + Math.abs(to.curCrooked) * (d.isUpper ? -0.04 : 0.04) + pullOutY,
+            to.basePos.z + pullOutZ
+          );
+        }
+
+        // 3) İşlemi biten dişin etkileyici elastik 3D parıltı zıplaması!
         if (to.popT > 0) {
           to.popT = Math.max(0, to.popT - dt * 2.4);
           const popScale = (to.baseScale || 0.9) * (1.0 + Math.sin(to.popT * Math.PI) * 0.24);
           to.group.scale.setScalar(popScale);
         } else {
           to.group.scale.setScalar(to.baseScale || 0.9);
+        }
+        if (to.xrayBeacon && to.xrayRootGroup && to.xrayRootGroup.visible) {
+          to.xrayBeacon.scale.setScalar(0.85 + Math.sin(tAccum * 9 + to.index) * 0.28);
+        }
+        if (to.breathCloud && to.breathCloud.visible) {
+          to.breathCloud.rotation.z = Math.sin(tAccum * 2.5 + to.index) * 0.22;
+          to.breathCloud.position.y = Math.sin(tAccum * 3.1 + to.index) * 0.025;
         }
         to.germMeshes.forEach((gm, gi) => {
           if (!gm.visible) return;
@@ -2006,6 +2432,18 @@
           const pinch = working ? 0.14 + Math.abs(Math.sin(tAccum * 7)) * 0.05 : 0;
           activeToolMesh.userData.arms[0].rotation.z = -0.18 + pinch;
           activeToolMesh.userData.arms[1].rotation.z = 0.18 - pinch;
+        }
+        if (activeToolId === 'toothExtractor' && activeToolMesh.userData.jaws) {
+          const clamp = working ? 0.24 + Math.sin(tAccum * 12) * 0.06 : 0;
+          activeToolMesh.userData.jaws[0].rotation.z = 0.55 - clamp;
+          activeToolMesh.userData.jaws[1].rotation.z = -2.85 + clamp;
+        }
+        if (activeToolId === 'xrayScanner' && activeToolMesh.userData.scanLine) {
+          activeToolMesh.userData.scanLine.position.y = Math.sin(tAccum * 4.2) * 0.34;
+        }
+        if (activeToolId === 'breathSpray' && activeToolMesh.userData.mistCone) {
+          activeToolMesh.userData.mistCone.visible = working;
+          if (working) activeToolMesh.userData.mistCone.rotation.x += 8 * dt;
         }
         if (activeToolId === 'drill' && activeToolMesh.userData.bur) {
           activeToolMesh.userData.bur.rotation.x += (working ? 32 : 4) * dt;

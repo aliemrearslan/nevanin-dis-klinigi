@@ -7,29 +7,29 @@
   const STORAGE_KEY = 'neva_dis_klinigi_pwa_v1';
 
   const CATS = [
-    { id: 'cat_boncuk', name: 'Tom', breed: 'Gri Tom Kedi', bio: 'Konuşkan, neşeli ve kocaman yeşil gözlü Gri Tom!', pattern: 'stripedGray', furPrimary: '#7c8794', furSecondary: '#47515e', earInner: '#f5a9b8', leftEyeColor: '#2ecc71', rightEyeColor: '#2ecc71', noseColor: '#4d4652', hasCrown: false, hasBow: false, unlockLevel: 1, coinPrice: 0, gemPrice: 0, priceLabel: 'Açık' },
-    { id: 'cat_pamuk', name: 'Garfield', breed: 'Turuncu Garfield', bio: 'Lazanyayı çok sever ama sonra fırçalamayı unutur!', pattern: 'tabby', furPrimary: '#ff8c24', furSecondary: '#3e200c', earInner: '#ffa5b8', leftEyeColor: '#f5b700', rightEyeColor: '#f5b700', noseColor: '#ff7a96', hasCrown: false, hasBow: false, unlockLevel: 1, coinPrice: 0, gemPrice: 0, priceLabel: 'Açık' },
-    { id: 'cat_kartopu', name: 'Kar Topu', breed: 'Van Kedisi', bio: 'Bir gözü masmavi, bir gözü kehribar!', pattern: 'solidWhite', furPrimary: '#fdfefe', furSecondary: '#b8c6d4', earInner: '#ffb6c1', leftEyeColor: '#0984e3', rightEyeColor: '#f39c12', noseColor: '#ff85a2', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 350, gemPrice: 0, priceLabel: '350 Altın' },
-    { id: 'cat_moka', name: 'Moka', breed: 'Siyam Kedisi', bio: 'Zarif, sakin ve yıldızlı diş tellerinin hayranı!', pattern: 'siamese', furPrimary: '#f5e6ca', furSecondary: '#6f4e37', earInner: '#d9a79c', leftEyeColor: '#3498db', rightEyeColor: '#3498db', noseColor: '#4a3222', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 550, gemPrice: 0, priceLabel: '550 Altın' },
-    { id: 'cat_prenses', name: 'Prenses Pati', breed: 'İran Kedisi', bio: 'Pembe fiyonklu, pofuduk tüylü ve elmas sticker tutkunu!', pattern: 'fluffyPersian', furPrimary: '#ffdce5', furSecondary: '#ff9eb8', earInner: '#ff6b9d', leftEyeColor: '#9b59b6', rightEyeColor: '#9b59b6', noseColor: '#ff4d79', hasCrown: false, hasBow: true, unlockLevel: 0, coinPrice: 0, gemPrice: 12, realPriceLabel: '₺39,99', priceLabel: '12 Elmas' },
-    { id: 'cat_kral', name: 'Kral Miyav', breed: 'Altın Kral Kedi', bio: 'Altın tacı ve kraliyet gülüşüyle kliniğin yıldızı!', pattern: 'royalGold', furPrimary: '#ffd86f', furSecondary: '#e09f1f', earInner: '#ff9f9f', leftEyeColor: '#1abc9c', rightEyeColor: '#1abc9c', noseColor: '#e84393', hasCrown: true, hasBow: false, unlockLevel: 0, coinPrice: 0, gemPrice: 25, realPriceLabel: '₺49,99', priceLabel: '25 Elmas' },
-    { id: 'cat_unicat', name: 'Unicat', breed: 'Sihirli Unicorn Kedi', bio: 'Altın tek boynuzu ve gökkuşağı yelesiyle büyülü misafir!', pattern: 'unicat', furPrimary: '#f3d9ff', furSecondary: '#ff85c0', earInner: '#ffb8e0', leftEyeColor: '#9b59b6', rightEyeColor: '#00d2d3', noseColor: '#ff6b9d', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 0, gemPrice: 20, realPriceLabel: '₺49,99', priceLabel: '20 Elmas' },
-    { id: 'cat_panda', name: 'Minik Panda', breed: 'Bambu Pandası', bio: 'Tatlı bambular yedi, pofuduk kulaklarıyla seni bekliyor!', pattern: 'panda', furPrimary: '#faf9f6', furSecondary: '#23272e', earInner: '#3a3f4b', leftEyeColor: '#2d3436', rightEyeColor: '#2d3436', noseColor: '#23272e', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 650, gemPrice: 0, realPriceLabel: '₺49,99', priceLabel: '650 Altın' },
-    { id: 'cat_lion', name: 'Aslan Kral', breed: 'Yavru Altın Aslan', bio: 'Kocaman yelesi ve cesur gülümsemesiyle muayeneye hazır!', pattern: 'lion', furPrimary: '#f6b93b', furSecondary: '#b3541e', earInner: '#ffc078', leftEyeColor: '#e67e22', rightEyeColor: '#e67e22', noseColor: '#7b341e', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 0, gemPrice: 24, realPriceLabel: '₺59,99', priceLabel: '24 Elmas' },
-    { id: 'cat_robot', name: 'Robot Miyav', breed: 'Uzay Robotu', bio: 'Işıklı anteni ve neon gözleriyle gelecekten gelen dost!', pattern: 'robot', furPrimary: '#b8d4e8', furSecondary: '#4a6fa5', earInner: '#00e5ff', leftEyeColor: '#00e5ff', rightEyeColor: '#00e5ff', noseColor: '#2c3e50', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 0, gemPrice: 28, realPriceLabel: '₺59,99', priceLabel: '28 Elmas' },
+    { id: 'cat_boncuk', name: 'Tom', breed: 'Gri Tom Kedi', bio: 'Balık kılçığı sıkışmış ve dişleri sararmış! İlk temizlik için harika başlangıç.', waitingThought: '🐟 Kılçık & Tartar!', symptomCode: 'tartar', pattern: 'stripedGray', furPrimary: '#7c8794', furSecondary: '#47515e', earInner: '#f5a9b8', leftEyeColor: '#2ecc71', rightEyeColor: '#2ecc71', noseColor: '#4d4652', hasCrown: false, hasBow: false, unlockLevel: 1, coinPrice: 0, gemPrice: 0, priceLabel: 'Açık' },
+    { id: 'cat_pamuk', name: 'Garfield', breed: 'Turuncu Garfield', bio: 'Çok lazanya ve tatlı yemiş, siyah çürükleri dolgu & UV ışık bekliyor!', waitingThought: '🕳️ Çürük Dolgu!', symptomCode: 'cavity', pattern: 'tabby', furPrimary: '#ff8c24', furSecondary: '#3e200c', earInner: '#ffa5b8', leftEyeColor: '#f5b700', rightEyeColor: '#f5b700', noseColor: '#ff7a96', hasCrown: false, hasBow: false, unlockLevel: 1, coinPrice: 0, gemPrice: 0, priceLabel: 'Açık' },
+    { id: 'cat_kartopu', name: 'Kar Topu', breed: 'Van Kedisi', bio: 'Dondurma yüzünden gizli çürük oluşmuş! Röntgenle gizli ağrıyı bulmalısın.', waitingThought: '🩻 Gizli Çürük!', symptomCode: 'xray', pattern: 'solidWhite', furPrimary: '#fdfefe', furSecondary: '#b8c6d4', earInner: '#ffb6c1', leftEyeColor: '#0984e3', rightEyeColor: '#f39c12', noseColor: '#ff85a2', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 350, gemPrice: 0, priceLabel: '350 Altın' },
+    { id: 'cat_moka', name: 'Moka', breed: 'Siyam Kedisi', bio: 'Ön dişleri çarpık çıkmış! Sıralı diş teliyle inci gibi hizalanmak istiyor.', waitingThought: '😬 Çarpık Diş!', symptomCode: 'crooked', pattern: 'siamese', furPrimary: '#f5e6ca', furSecondary: '#6f4e37', earInner: '#d9a79c', leftEyeColor: '#3498db', rightEyeColor: '#3498db', noseColor: '#4a3222', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 550, gemPrice: 0, priceLabel: '550 Altın' },
+    { id: 'cat_prenses', name: 'Prenses Pati', breed: 'İran Kedisi', bio: 'Diş etleri kızarmış ve mikroplar saklanıyor! Yatıştırıcı jel + elmas süsleme ister.', waitingThought: '💗 Hassas Diş Eti!', symptomCode: 'gum', pattern: 'fluffyPersian', furPrimary: '#ffdce5', furSecondary: '#ff9eb8', earInner: '#ff6b9d', leftEyeColor: '#9b59b6', rightEyeColor: '#9b59b6', noseColor: '#ff4d79', hasCrown: false, hasBow: true, unlockLevel: 0, coinPrice: 0, gemPrice: 12, realPriceLabel: '₺39,99', priceLabel: '12 Elmas' },
+    { id: 'cat_kral', name: 'Kral Miyav', breed: 'Altın Kral Kedi', bio: 'Tüm klinik aletlerini isteyen kraliyet hastası! Altın implant ve kristal tel favorisi.', waitingThought: '👑 Kraliyet Bakımı!', symptomCode: 'royal', pattern: 'royalGold', furPrimary: '#ffd86f', furSecondary: '#e09f1f', earInner: '#ff9f9f', leftEyeColor: '#1abc9c', rightEyeColor: '#1abc9c', noseColor: '#e84393', hasCrown: true, hasBow: false, unlockLevel: 0, coinPrice: 0, gemPrice: 25, realPriceLabel: '₺49,99', priceLabel: '25 Elmas' },
+    { id: 'cat_unicat', name: 'Unicat', breed: 'Sihirli Unicorn Kedi', bio: 'Şeker bulutları komik yeşil ağız kokusu yapmış! Naneli sprey & gökkuşağı dolgu ister.', waitingThought: '💨 Ferah Sprey!', symptomCode: 'breath', pattern: 'unicat', furPrimary: '#f3d9ff', furSecondary: '#ff85c0', earInner: '#ffb8e0', leftEyeColor: '#9b59b6', rightEyeColor: '#00d2d3', noseColor: '#ff6b9d', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 0, gemPrice: 20, realPriceLabel: '₺49,99', priceLabel: '20 Elmas' },
+    { id: 'cat_panda', name: 'Minik Panda', breed: 'Bambu Pandası', bio: 'Sert bambu yerken 2 dişi sallanmaya başlamış! Penseyle çekip yeni diş takmalısın.', waitingThought: '🦷 Sallanan Diş!', symptomCode: 'extract', pattern: 'panda', furPrimary: '#faf9f6', furSecondary: '#23272e', earInner: '#3a3f4b', leftEyeColor: '#2d3436', rightEyeColor: '#2d3436', noseColor: '#23272e', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 650, gemPrice: 0, realPriceLabel: '₺49,99', priceLabel: '650 Altın' },
+    { id: 'cat_lion', name: 'Aslan Kral', breed: 'Yavru Altın Aslan', bio: 'Sert kemik ısırırken dişi kırılmış! Onarım jeli ve altın diş ile cesur gülüşe kavuşacak.', waitingThought: '💥 Kırık Diş!', symptomCode: 'broken', pattern: 'lion', furPrimary: '#f6b93b', furSecondary: '#b3541e', earInner: '#ffc078', leftEyeColor: '#e67e22', rightEyeColor: '#e67e22', noseColor: '#7b341e', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 0, gemPrice: 24, realPriceLabel: '₺59,99', priceLabel: '24 Elmas' },
+    { id: 'cat_robot', name: 'Robot Miyav', breed: 'Uzay Robotu', bio: 'Gevşemiş dişleri, kırıkları ve hızlı mikropları var — tam teknoloji bakımı bekliyor!', waitingThought: '🤖 Süper Bakım!', symptomCode: 'robot', pattern: 'robot', furPrimary: '#b8d4e8', furSecondary: '#4a6fa5', earInner: '#00e5ff', leftEyeColor: '#00e5ff', rightEyeColor: '#00e5ff', noseColor: '#2c3e50', hasCrown: false, hasBow: false, unlockLevel: 0, coinPrice: 0, gemPrice: 28, realPriceLabel: '₺59,99', priceLabel: '28 Elmas' },
   ];
 
   const LEVELS = [
-    { levelNumber: 1, title: 'İlk Muayene', catId: 'cat_boncuk', teethPerRow: 6, debrisCount: 3, plaqueCount: 4, cavityCount: 2, bracketCount: 4, enableXray: false, enableUvLight: false, enableGerms: false, germSpeed: 1.0, plaqueToughness: 1.0, targetSeconds: 95, rewardCoins: 120, rewardGems: 2 },
-    { levelNumber: 2, title: 'Lazanya Günü', catId: 'cat_pamuk', teethPerRow: 6, debrisCount: 4, plaqueCount: 5, cavityCount: 3, bracketCount: 5, enableXray: false, enableUvLight: false, enableGerms: true, germSpeed: 1.0, plaqueToughness: 1.1, targetSeconds: 105, rewardCoins: 150, rewardGems: 2 },
-    { levelNumber: 3, title: 'Gizli Röntgen', catId: 'cat_kartopu', teethPerRow: 6, debrisCount: 4, plaqueCount: 6, cavityCount: 3, bracketCount: 6, enableXray: true, enableUvLight: false, enableGerms: true, germSpeed: 1.1, plaqueToughness: 1.2, targetSeconds: 115, rewardCoins: 180, rewardGems: 3 },
-    { levelNumber: 4, title: 'UV Işık Zamanı', catId: 'cat_moka', teethPerRow: 6, debrisCount: 5, plaqueCount: 6, cavityCount: 4, bracketCount: 6, enableXray: true, enableUvLight: true, enableGerms: true, germSpeed: 1.2, plaqueToughness: 1.3, targetSeconds: 125, rewardCoins: 210, rewardGems: 3 },
-    { levelNumber: 5, title: 'Prenses Gülüşü', catId: 'cat_prenses', teethPerRow: 7, debrisCount: 5, plaqueCount: 7, cavityCount: 4, bracketCount: 7, enableXray: true, enableUvLight: true, enableGerms: true, germSpeed: 1.3, plaqueToughness: 1.4, targetSeconds: 135, rewardCoins: 240, rewardGems: 4 },
-    { levelNumber: 6, title: 'Kraliyet Bakımı', catId: 'cat_kral', teethPerRow: 7, debrisCount: 6, plaqueCount: 8, cavityCount: 4, bracketCount: 8, enableXray: true, enableUvLight: true, enableGerms: true, germSpeed: 1.4, plaqueToughness: 1.5, targetSeconds: 145, rewardCoins: 280, rewardGems: 4 },
-    { levelNumber: 7, title: 'Unicorn Sihri', catId: 'cat_unicat', teethPerRow: 7, debrisCount: 6, plaqueCount: 9, cavityCount: 5, bracketCount: 8, enableXray: true, enableUvLight: true, enableGerms: true, germSpeed: 1.5, plaqueToughness: 1.6, targetSeconds: 155, rewardCoins: 320, rewardGems: 5 },
-    { levelNumber: 8, title: 'Bambu Tartarı', catId: 'cat_panda', teethPerRow: 8, debrisCount: 7, plaqueCount: 10, cavityCount: 5, bracketCount: 10, enableXray: true, enableUvLight: true, enableGerms: true, germSpeed: 1.6, plaqueToughness: 1.7, targetSeconds: 165, rewardCoins: 360, rewardGems: 5 },
-    { levelNumber: 9, title: 'Aslan Kükremesi', catId: 'cat_lion', teethPerRow: 8, debrisCount: 7, plaqueCount: 11, cavityCount: 6, bracketCount: 10, enableXray: true, enableUvLight: true, enableGerms: true, germSpeed: 1.7, plaqueToughness: 1.85, targetSeconds: 175, rewardCoins: 420, rewardGems: 6 },
-    { levelNumber: 10, title: 'Usta Dişçi Finali', catId: 'cat_robot', teethPerRow: 8, debrisCount: 8, plaqueCount: 12, cavityCount: 6, bracketCount: 12, enableXray: true, enableUvLight: true, enableGerms: true, germSpeed: 1.85, plaqueToughness: 2.0, targetSeconds: 190, rewardCoins: 500, rewardGems: 10 },
+    { levelNumber: 1, title: "Tom'un İlk Kontrolü", catId: 'cat_boncuk', teethPerRow: 6, debrisCount: 3, plaqueCount: 4, cavityCount: 0, hiddenCavityCount: 0, extractCount: 0, crookedCount: 0, brokenCount: 0, bracketCount: 0, enableXray: false, enableUvLight: false, enableGerms: false, enableGumCare: false, enableBreathSpray: false, germSpeed: 0, plaqueToughness: 1.0, targetSeconds: 95, rewardCoins: 140, rewardGems: 2, unlockNote: 'İLK GÖREV: Cımbız, Tartar, Fırça ve Su ile pırıl pırıl gülüş!', diagnosisSummary: '🐟 Kılçık & Sarı Tartar Temizliği' },
+    { levelNumber: 2, title: "Garfield'ın Şeker Günü", catId: 'cat_pamuk', teethPerRow: 6, debrisCount: 3, plaqueCount: 4, cavityCount: 3, hiddenCavityCount: 0, extractCount: 0, crookedCount: 0, brokenCount: 0, bracketCount: 0, enableXray: false, enableUvLight: true, enableGerms: false, enableGumCare: false, enableBreathSpray: false, germSpeed: 0, plaqueToughness: 1.12, targetSeconds: 115, rewardCoins: 180, rewardGems: 3, unlockNote: 'YENİ ALET AÇILDI: Diş Matkabı, Renkli Dolgu & UV Kurutma Işığı!', diagnosisSummary: '🕳️ 3 Çürük • Renkli Dolgu & UV Kurutma' },
+    { levelNumber: 3, title: "Kar Topu'nun Röntgen Sırrı", catId: 'cat_kartopu', teethPerRow: 7, debrisCount: 3, plaqueCount: 5, cavityCount: 2, hiddenCavityCount: 2, extractCount: 0, crookedCount: 0, brokenCount: 0, bracketCount: 0, enableXray: true, enableUvLight: true, enableGerms: false, enableGumCare: false, enableBreathSpray: false, germSpeed: 0, plaqueToughness: 1.22, targetSeconds: 125, rewardCoins: 230, rewardGems: 4, unlockNote: 'YENİ ALET AÇILDI: 🩻 Canlı Röntgen Ekranı ile Gizli Çürük Bul!', diagnosisSummary: '🩻 2 Gizli Çürük • Röntgen & Dolgu' },
+    { levelNumber: 4, title: "Prenses'in Mikrop & Diş Eti Bakımı", catId: 'cat_prenses', teethPerRow: 7, debrisCount: 4, plaqueCount: 5, cavityCount: 2, hiddenCavityCount: 1, extractCount: 0, crookedCount: 0, brokenCount: 0, bracketCount: 0, enableXray: true, enableUvLight: true, enableGerms: true, enableGumCare: true, enableBreathSpray: false, germSpeed: 1.15, plaqueToughness: 1.32, targetSeconds: 135, rewardCoins: 280, rewardGems: 5, unlockNote: 'YENİ ALET AÇILDI: 🦠 Mikrop Vakumu & 💗 Diş Eti Yatıştırıcı Jel!', diagnosisSummary: '🦠 Mikroplar + 💗 Hassas Diş Eti + 🩻 Röntgen' },
+    { levelNumber: 5, title: "Minik Panda'nın Sallanan Dişi", catId: 'cat_panda', teethPerRow: 7, debrisCount: 4, plaqueCount: 5, cavityCount: 2, hiddenCavityCount: 1, extractCount: 2, crookedCount: 0, brokenCount: 0, bracketCount: 0, enableXray: true, enableUvLight: true, enableGerms: true, enableGumCare: false, enableBreathSpray: false, germSpeed: 1.3, plaqueToughness: 1.45, targetSeconds: 145, rewardCoins: 350, rewardGems: 6, unlockNote: 'YENİ ALET AÇILDI: 🦷 Diş Çekme Pensesi & Yeni 3D İmplant Diş!', diagnosisSummary: '🦷 2 Sallanan Diş Çekimi + Yeni İmplant!' },
+    { levelNumber: 6, title: "Moka'nın Çarpık Dişleri", catId: 'cat_moka', teethPerRow: 7, debrisCount: 4, plaqueCount: 6, cavityCount: 2, hiddenCavityCount: 1, extractCount: 1, crookedCount: 4, brokenCount: 0, bracketCount: 6, enableXray: true, enableUvLight: true, enableGerms: true, enableGumCare: false, enableBreathSpray: false, germSpeed: 1.45, plaqueToughness: 1.58, targetSeconds: 155, rewardCoins: 420, rewardGems: 7, unlockNote: 'YENİ ALET AÇILDI: 😬 Çarpık Dişleri Sıralı Tel ile Hizala!', diagnosisSummary: '😬 4 Çarpık Diş Düzeltme + 🦷 1 Çekim' },
+    { levelNumber: 7, title: "Aslan Kral'ın Kırık Azı Dişi", catId: 'cat_lion', teethPerRow: 8, debrisCount: 5, plaqueCount: 6, cavityCount: 2, hiddenCavityCount: 2, extractCount: 1, crookedCount: 4, brokenCount: 2, bracketCount: 8, doubleArchBraces: true, enableXray: true, enableUvLight: true, enableGerms: true, enableGumCare: true, enableBreathSpray: false, germSpeed: 1.6, plaqueToughness: 1.72, targetSeconds: 165, rewardCoins: 490, rewardGems: 8, unlockNote: 'YENİ ALET AÇILDI: ✨ 3D Kırık Diş Onarım Jeli & Çift Çene Tel!', diagnosisSummary: '💥 2 Kırık Diş Onarımı + Çift Çene Tel' },
+    { levelNumber: 8, title: "Unicat'ın Sihirli Klinik Günü", catId: 'cat_unicat', teethPerRow: 8, debrisCount: 5, plaqueCount: 7, cavityCount: 3, hiddenCavityCount: 2, extractCount: 2, crookedCount: 4, brokenCount: 2, bracketCount: 10, doubleArchBraces: true, enableXray: true, enableUvLight: true, enableGerms: true, enableGumCare: true, enableBreathSpray: true, germSpeed: 1.8, plaqueToughness: 1.85, targetSeconds: 175, rewardCoins: 580, rewardGems: 10, unlockNote: 'YENİ ALET AÇILDI: 🌿 Naneli Ağız Ferahlık Spreyi!', diagnosisSummary: '💨 Ağız Kokusu + 💥 Kırık + 🦷 2 Çekim' },
+    { levelNumber: 9, title: "Robot Miyav'ın Turbo Bakımı", catId: 'cat_robot', teethPerRow: 8, debrisCount: 6, plaqueCount: 8, cavityCount: 3, hiddenCavityCount: 2, extractCount: 2, crookedCount: 6, brokenCount: 2, bracketCount: 12, doubleArchBraces: true, enableXray: true, enableUvLight: true, enableGerms: true, enableGumCare: true, enableBreathSpray: true, germSpeed: 2.05, plaqueToughness: 2.0, targetSeconds: 185, rewardCoins: 700, rewardGems: 12, unlockNote: 'USTALIK SINAVI: Hızlı Mikroplar & 6 Çarpık Diş Hizalama!', diagnosisSummary: '🤖 2 Çekim + 2 Kırık + 6 Çarpık Diş + Röntgen' },
+    { levelNumber: 10, title: "Kral Miyav'ın Büyük Finali", catId: 'cat_kral', teethPerRow: 8, debrisCount: 6, plaqueCount: 9, cavityCount: 4, hiddenCavityCount: 3, extractCount: 2, crookedCount: 6, brokenCount: 2, bracketCount: 14, doubleArchBraces: true, enableXray: true, enableUvLight: true, enableGerms: true, enableGumCare: true, enableBreathSpray: true, germSpeed: 2.25, plaqueToughness: 2.2, targetSeconds: 200, rewardCoins: 1200, rewardGems: 25, unlockNote: '👑 BAŞHEKİM FİNALİ: Tüm Aletlerle Kraliyet Gülüşünü Tasarla!', diagnosisSummary: '👑 Tam Klinik Finali • Tüm Aletler Aktif!' },
   ];
 
   const SHOP_ITEMS = [
@@ -49,6 +49,9 @@
     { id: 'paste_rainbow_pack', cat: 'fillings', title: '3 Renkli Simli Macun Seti', desc: 'Çilek, çikolata-nane ve gökkuşağı simli macunlar!', badge: '3 MACUN', currency: 'coins', price: 320, icon: '🌈' },
     { id: 'fill_rainbow', cat: 'fillings', title: 'Gökkuşağı Dolgu Seti', desc: 'Simli gökkuşağı rengi özel dolgu!', currency: 'coins', price: 300, icon: '🎨' },
     { id: 'fill_gold', cat: 'fillings', title: 'Kraliyet Altın Dolgu', desc: 'Işıl ışıl parlayan saf altın dolgu!', currency: 'coins', price: 420, icon: '⭐' },
+    { id: 'implant_gold', cat: 'fillings', title: 'Kraliyet Altın İmplant Diş', desc: 'Çekilen dişin yerine ışıl ışıl altın 3D diş tak!', badge: '3D İMPLANT', currency: 'coins', price: 300, icon: '👑' },
+    { id: 'implant_diamond', cat: 'fillings', title: 'Elmas Kristal İmplant Diş', desc: 'Buz mavisi elmas gibi parlayan 3D yedek diş!', badge: 'KRİSTAL', currency: 'gems', price: 10, icon: '💎' },
+    { id: 'implant_rainbow', cat: 'fillings', title: 'Gökkuşağı Yıldız İmplant Diş', desc: 'Büyülü gökkuşağı 3D yeni diş!', badge: 'SİHİRLİ', currency: 'gems', price: 14, icon: '🌈' },
     { id: 'brace_crystal_music', cat: 'braces', title: 'Müzikli Kristal Diş Teli', desc: 'Her brakette sihirli arp melodisi çalar!', badge: 'MÜZİKLİ ARP', currency: 'gems', price: 14, icon: '🎵' },
     { id: 'sticker_jewel_pack', cat: 'braces', title: 'Diş Mücevheri Koleksiyonu', desc: 'Elmas, kelebek, unicorn ve taç diş taşları!', badge: 'MÜCEVHER', currency: 'gems', price: 12, icon: '💎' },
     { id: 'coins_small', cat: 'coins', title: 'Pati Altını Kesesi', desc: '+800 Pati Altını + 5 Elmas', currency: 'real', priceLabel: '₺24,99', bonusCoins: 800, bonusGems: 5, icon: '🪙' },
@@ -66,7 +69,8 @@
     musicEnabled: true,
     lastDailyDate: null,
     levelStars: {},
-    ownedIds: ['cat_boncuk', 'cat_pamuk', 'theme_classic', 'acc_bow_classic', 'acc_doctor_hat', 'fill_strawberry', 'fill_sky', 'fill_lemon', 'fill_mint', 'fill_lavender', 'brace_classic_pink', 'brace_classic_blue'],
+    smileAlbum: [],
+    ownedIds: ['cat_boncuk', 'cat_pamuk', 'theme_classic', 'acc_bow_classic', 'acc_doctor_hat', 'implant_pearl', 'fill_strawberry', 'fill_sky', 'fill_lemon', 'fill_mint', 'fill_lavender', 'brace_classic_pink', 'brace_classic_blue'],
     equippedThemeId: 'theme_classic',
     equippedAccessoryId: 'none',
     equippedBrushId: 'default',
@@ -85,6 +89,14 @@
   function owns(id) { return state.isVip || state.ownedIds.includes(id); }
   function isCatUnlocked(cat) { return state.isVip || state.ownedIds.includes(cat.id) || cat.unlockLevel === 1; }
   function totalStars() { return Object.values(state.levelStars || {}).reduce((a, b) => a + b, 0); }
+  function getClinicRank() {
+    const s = totalStars();
+    if (s >= 24) return { title: 'Başhekim Neva', emoji: '👑', min: 24, next: 30 };
+    if (s >= 16) return { title: 'Gülüş Mimarı', emoji: '✨', min: 16, next: 24 };
+    if (s >= 9) return { title: 'Röntgen Uzmanı', emoji: '🩻', min: 9, next: 16 };
+    if (s >= 4) return { title: 'Pati Doktoru', emoji: '🩺', min: 4, next: 9 };
+    return { title: 'Stajyer Dişçi', emoji: '🦷', min: 0, next: 4 };
+  }
 
   let inClinic = false;
   let activeLevel = null;
@@ -101,6 +113,13 @@
         debris: 'none',
         plaqueLevel: 0,
         germCount: 0,
+        hasInflamedGum: false,
+        needsExtraction: false,
+        isExtracted: false,
+        hasImplant: false,
+        crookedAngle: 0,
+        isBroken: false,
+        repairProgress: 0,
         hasHiddenCavity: false,
         xrayRevealed: false,
         hasCavity: false,
@@ -110,32 +129,75 @@
         brushProgress: 0,
         foamLevel: 0,
         isRinsed: false,
+        hasBadBreath: false,
         needsBracket: false,
         bracketOrder: 0,
         hasBracket: false,
       });
     }
+    const extractedSet = new Set();
+    for (let k = 0; k < Math.min(level.extractCount || 0, total); k++) {
+      const idx = (k * 5 + 2) % total;
+      teeth[idx].needsExtraction = true;
+      extractedSet.add(idx);
+    }
     const debrisKinds = ['candyPiece', 'fishbone', 'spinach'];
     for (let k = 0; k < Math.min(level.debrisCount, total); k++) {
       const idx = (k * 3 + level.levelNumber) % total;
-      teeth[idx].debris = debrisKinds[k % debrisKinds.length];
+      if (!extractedSet.has(idx)) teeth[idx].debris = debrisKinds[k % debrisKinds.length];
     }
     for (let k = 0; k < Math.min(level.plaqueCount, total); k++) {
       const idx = (k * 2 + 1) % total;
-      teeth[idx].plaqueLevel = 0.85;
+      if (!extractedSet.has(idx)) teeth[idx].plaqueLevel = 0.85;
     }
-    for (let k = 0; k < Math.min(level.cavityCount, total); k++) {
-      const idx = (k * 4 + 2) % total;
-      if (level.enableXray && k === 0) teeth[idx].hasHiddenCavity = true;
-      else teeth[idx].hasCavity = true;
+    if (level.enableGumCare) {
+      for (let k = 0; k < Math.min(3, total); k++) {
+        const idx = (k * 4 + 1) % total;
+        if (!extractedSet.has(idx)) teeth[idx].hasInflamedGum = true;
+      }
+    }
+    const brokenSet = new Set();
+    for (let k = 0; k < Math.min(level.brokenCount || 0, total); k++) {
+      const idx = (k * 5 + 3) % total;
+      if (!extractedSet.has(idx)) { teeth[idx].isBroken = true; brokenSet.add(idx); }
+    }
+    let cavDone = 0;
+    for (let i = 0; i < total && cavDone < (level.cavityCount || 0); i++) {
+      const idx = (i * 3 + 2) % total;
+      if (!extractedSet.has(idx) && !brokenSet.has(idx) && !teeth[idx].hasCavity) {
+        teeth[idx].hasCavity = true; cavDone++;
+      }
+    }
+    if (level.enableXray) {
+      let hidDone = 0;
+      for (let i = 0; i < total && hidDone < (level.hiddenCavityCount || 0); i++) {
+        const idx = (i * 5 + 1) % total;
+        if (!extractedSet.has(idx) && !brokenSet.has(idx) && !teeth[idx].hasCavity && !teeth[idx].hasHiddenCavity) {
+          teeth[idx].hasHiddenCavity = true; hidDone++;
+        }
+      }
     }
     if (level.enableGerms) {
-      for (let k = 0; k < Math.min(3, total); k++) teeth[(k * 5) % total].germCount = 2;
+      for (let k = 0; k < Math.min(3, total); k++) {
+        const idx = (k * 4) % total;
+        if (!extractedSet.has(idx)) teeth[idx].germCount = level.levelNumber >= 8 ? 2 : 1;
+      }
     }
+    if (level.enableBreathSpray) {
+      for (let k = 0; k < Math.min(3, total); k++) {
+        const idx = (k * 4 + 2) % total;
+        if (!extractedSet.has(idx)) teeth[idx].hasBadBreath = true;
+      }
+    }
+    const bIdxs = [];
     let order = 1;
-    for (let k = 0; k < Math.min(level.bracketCount, total); k++) {
+    for (let k = 0; k < Math.min(level.bracketCount || 0, total); k++) {
       teeth[k].needsBracket = true;
       teeth[k].bracketOrder = order++;
+      bIdxs.push(k);
+    }
+    for (let k = 0; k < Math.min(level.crookedCount || 0, bIdxs.length); k++) {
+      teeth[bIdxs[k]].crookedAngle = (k % 2 === 0 ? 1 : -1) * (0.28 + (k % 3) * 0.05);
     }
     return teeth;
   }
@@ -148,6 +210,7 @@
       unlockedFillings: ['fill_strawberry','fill_sky','fill_lemon','fill_mint','fill_lavender','fill_rainbow','fill_gold','fill_galaxy','fill_ice'].filter((id) => !['fill_rainbow','fill_gold','fill_galaxy','fill_ice'].includes(id) || owns(id)),
       unlockedBrackets: ['brace_classic_pink','brace_classic_blue','brace_star','brace_heart','brace_rainbow','brace_crown','brace_snowflake','brace_crystal_music'].filter((id) => ['brace_classic_pink','brace_classic_blue'].includes(id) || owns(id)),
       unlockedAccessoryIds: ['acc_bow_classic','acc_doctor_hat','acc_sunglasses','acc_tiara','acc_butterfly','acc_cape'].filter(owns),
+      unlockedImplantIds: ['implant_pearl','implant_gold','implant_diamond','implant_rainbow'].filter((id) => id === 'implant_pearl' || owns(id)),
       equippedThemeId: state.equippedThemeId,
       equippedAccessoryId: state.equippedAccessoryId,
       stickersUnlocked: owns('sticker_jewel_pack') || state.isVip,
@@ -394,6 +457,29 @@
     });
   }
 
+  function openAlbum() {
+    const r = getClinicRank();
+    const album = state.smileAlbum || [];
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0">📸 Klinik Albümü & Diploma</h3>
+        <button id="al-x" style="border:none;background:#eee;border-radius:50%;width:32px;height:32px;font-weight:900;cursor:pointer">✕</button>
+      </div>
+      <div style="background:linear-gradient(135deg,#5f27cd,#8c52ff);color:#fff;padding:12px;border-radius:18px;text-align:center;margin-bottom:12px">
+        <div style="font-size:18px;font-weight:900">${r.emoji} ${r.title}</div>
+        <div style="font-size:12px;color:#ffe57f;font-weight:800;margin-top:2px">Toplam ${totalStars()} / 30 ⭐</div>
+      </div>
+      ${album.length === 0 ? '<p style="text-align:center;font-size:13px;color:#666">Henüz fotoğraf yok! Bir kediyi tedavi et, Önce/Sonra kartı buraya eklensin!</p>' : album.map((e) => `
+        <div style="background:#fff;border-radius:16px;padding:10px;margin-bottom:8px;border:2px solid #eee">
+          <div style="display:flex;justify-content:space-between;font-weight:900;font-size:13px"><span>${e.catName} • Level ${e.levelNumber}</span><span>${'⭐'.repeat(e.stars)}</span></div>
+          <div style="font-size:11px;color:#4e7a85;font-weight:700;margin-bottom:6px">${e.diagnosis || ''}</div>
+          ${e.beforePhoto && e.afterPhoto ? `<div style="display:flex;gap:6px;align-items:center"><img src="${e.beforePhoto}" style="width:46%;border-radius:10px;border:2px solid #ff7675"/><span style="font-weight:900;color:#2ed573">→</span><img src="${e.afterPhoto}" style="width:46%;border-radius:10px;border:2px solid #2ed573"/></div>` : ''}
+        </div>
+      `).join('')}
+    `);
+    document.getElementById('al-x').onclick = closeModal;
+  }
+
   function renderHud() {
     if (inClinic) {
       hud.innerHTML = `
@@ -416,6 +502,7 @@
         <div class="pwa-row">
           <button class="pwa-btn" id="b-gift" style="background:#ffd32a;color:#2d2a4a">🎁</button>
           <button class="pwa-btn" id="b-map" style="background:#8c52ff">🗺️</button>
+          <button class="pwa-btn" id="b-alb" style="background:#00b894">📸</button>
           <button class="pwa-btn" id="b-shop" style="background:#ff5e99">🏪</button>
           <div style="flex:1"></div>
           <div class="pwa-pill" id="b-cur">🪙 ${state.coins} &nbsp; 💎 ${state.gems}</div>
@@ -423,7 +510,7 @@
         </div>
         <div class="pwa-header">
           <h1>NEVA'NIN DİŞ KLİNİĞİ</h1>
-          <p>Bekleme Salonu • Level ${state.isVip ? 10 : state.highestUnlockedLevel} • ⭐ ${totalStars()}</p>
+          <p>${getClinicRank().emoji} ${getClinicRank().title} • Level ${state.isVip ? 10 : state.highestUnlockedLevel} • ⭐ ${totalStars()}</p>
         </div>
       `;
       document.getElementById('b-gift').onclick = () => {
@@ -433,6 +520,7 @@
         alert('🎁 Günlük Hediye Açıldı! +150 Altın & +3 Elmas!');
       };
       document.getElementById('b-map').onclick = openLevels;
+      document.getElementById('b-alb').onclick = openAlbum;
       document.getElementById('b-shop').onclick = openShop;
       document.getElementById('b-cur').onclick = openShop;
       document.getElementById('b-snd').onclick = () => { state.musicEnabled = !state.musicEnabled; state.sfxEnabled = state.musicEnabled; saveState(); sync3D(); };
@@ -450,8 +538,9 @@
           const cat = CATS.find((c) => c.id === msg.catId);
           if (!cat) return;
           if (isCatUnlocked(cat)) {
-            const lvl = LEVELS[Math.min(state.highestUnlockedLevel - 1, LEVELS.length - 1)];
-            startClinic(lvl, cat);
+            const sigLvl = LEVELS.find((l) => l.catId === cat.id) || LEVELS[Math.min(state.highestUnlockedLevel - 1, LEVELS.length - 1)];
+            const useLvl = (state.highestUnlockedLevel === 1 && (cat.id === 'cat_boncuk' || cat.id === 'cat_pamuk')) ? LEVELS[0] : sigLvl;
+            startClinic(useLvl, cat);
           } else {
             openUnlockCat(cat);
           }
@@ -475,13 +564,33 @@
           if (activeLevel.levelNumber >= state.highestUnlockedLevel && activeLevel.levelNumber < LEVELS.length) {
             state.highestUnlockedLevel = activeLevel.levelNumber + 1;
           }
+          if (!state.smileAlbum) state.smileAlbum = [];
+          state.smileAlbum.unshift({
+            catName: activeCat.name,
+            levelNumber: activeLevel.levelNumber,
+            stars,
+            diagnosis: activeLevel.diagnosisSummary || '',
+            beforePhoto: msg.beforePhoto || null,
+            afterPhoto: msg.afterPhoto || null,
+          });
+          if (state.smileAlbum.length > 10) state.smileAlbum.length = 10;
           saveState();
+          const rank = getClinicRank();
+          const nextTeaser = activeLevel.levelNumber < LEVELS.length ? LEVELS[activeLevel.levelNumber].unlockNote : '';
           openModal(`
             <div style="text-align:center">
-              <div style="font-size:44px">${'⭐'.repeat(stars)}</div>
-              <h2 style="margin:6px 0;color:#2ed573">Harika Tedavi!</h2>
-              <p style="font-weight:800;color:#555">${activeCat.name} ışıl ışıl gülümsüyor!</p>
-              <div style="font-size:17px;font-weight:900;margin:10px 0">🪙 +${cEarn} Altın &nbsp; 💎 +${gEarn} Elmas</div>
+              <div style="font-size:38px">${'⭐'.repeat(stars)}</div>
+              <h2 style="margin:4px 0;color:#2ed573">Harika Tedavi!</h2>
+              <div style="display:inline-block;background:#8c52ff;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:14px;margin-bottom:8px">${rank.emoji} ${rank.title} (${totalStars()} ⭐)</div>
+              ${msg.beforePhoto && msg.afterPhoto ? `
+                <div style="display:flex;gap:6px;align-items:center;justify-content:center;margin:6px 0 10px">
+                  <div style="flex:1"><img src="${msg.beforePhoto}" style="width:100%;border-radius:12px;border:2.5px solid #ff7675"/><div style="font-size:10px;font-weight:900;color:#ff7675">ÖNCE</div></div>
+                  <div style="font-size:20px;font-weight:900;color:#2ed573">→</div>
+                  <div style="flex:1"><img src="${msg.afterPhoto}" style="width:100%;border-radius:12px;border:2.5px solid #2ed573"/><div style="font-size:10px;font-weight:900;color:#2ed573">SONRA ✨</div></div>
+                </div>
+              ` : `<p style="font-weight:800;color:#555">${activeCat.name} ışıl ışıl gülümsüyor!</p>`}
+              <div style="font-size:16px;font-weight:900;margin:8px 0">🪙 +${cEarn} Altın &nbsp; 💎 +${gEarn} Elmas</div>
+              ${nextTeaser ? `<div style="background:#fff8e1;border:1.5px solid #ffd32a;border-radius:12px;padding:6px 10px;font-size:11.5px;font-weight:900;color:#8b5e00;margin-bottom:8px">Sonraki Bölüm: ${nextTeaser}</div>` : ''}
               ${activeLevel.levelNumber < LEVELS.length ? `<button id="fc-next" class="m-btn" style="background:#2ed573">Sonraki Level ▶</button>` : ''}
               <button id="fc-home" class="m-btn" style="background:#5d78ff">Bekleme Salonuna Dön</button>
             </div>

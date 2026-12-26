@@ -2,28 +2,34 @@ import 'package:flutter/material.dart';
 
 /// Klinik tedavisinin sırayla ilerleyen ana aşamaları
 enum TreatmentPhase {
-  xray, // 1. Röntgen taraması (Level 3+ gizli çürükleri bul)
-  cleaning, // 2. Cımbız, tartar temizleyici, mikrop vakumu ile temizlik
-  filling, // 3. Renkli dolgu seçip uygulama + UV ışığı ile sertleştirme
-  brushing, // 4. Macun sıkma -> Fırçalama -> Su püskürtücü ile yıkama
-  braces, // 5. Dişlere sırayla şekilli/renkli tel takma + sticker süsleme
-  complete, // 6. Tedavi tamamlandı!
+  xray, // 1. Canlı Röntgen taraması (Level 3+ gizli çürük & hasta kök bul)
+  cleaning, // 2. Cımbız, tartar temizleyici, mikrop vakumu, diş eti jeli
+  extraction, // 3. Sallanan çürük diş çekme + yeni implant diş takma (Level 5+)
+  filling, // 4. Matkap + Renkli dolgu + UV ışığı + kırık diş onarımı (Level 2+)
+  brushing, // 5. Macun sıkma -> Fırçalama -> Su ile yıkama (+ ferahlık spreyi)
+  braces, // 6. Çarpık diş düzeltme + sıralı tel takma + sticker süsleme (Level 6+)
+  complete, // 7. Tedavi tamamlandı!
 }
 
-/// Oyuncunun seçebileceği dişçi aletleri
+/// Oyuncunun kullanabileceği 3D dişçi aletleri
 enum DentalTool {
-  xrayScanner, // Röntgen tarayıcı
+  xrayScanner, // Canlı Röntgen tarayıcı
   tweezers, // Cımbız (yemek artığı/kılçık)
   scaler, // Tartar temizleyici (sarı-kahverengi plak/kir)
   germVacuum, // Mikrop vakumu (hareketli mikroplar)
-  drill, // 3D Diş matkabı / mikromotor (çürüğü oyup temizleme!)
+  gumGel, // Diş eti yatıştırıcı jel (kızarmış diş etini iyileştirir)
+  toothExtractor, // Diş çekme pensesi (sallanan çürük dişi çıkarır)
+  implantPlacer, // Yeni 3D diş / altın implant yerleştirici
+  drill, // 3D Diş matkabı / mikromotor (çürüğü oyup temizleme)
   fillingApplicator, // 3D Dolgu malası (renkli dolgu macunu uygulama)
   uvLight, // UV dolgu sertleştirme ışığı
+  repairGel, // Kırık diş onarım jeli
   toothpaste, // Diş macunu tüpü
   toothbrush, // Diş fırçası
   waterSprayer, // Su püskürtücü (yıkama)
-  bracePlacer, // Diş teli braket yerleştirici
-  stickerPlacer, // Diş sticker süsleyici
+  breathSpray, // Naneli ağız ferahlık spreyi
+  bracePlacer, // Diş teli braket yerleştirici & çarpık diş hizalayıcı
+  stickerPlacer, // Diş sticker süsleyici & kedi giydirme
 }
 
 /// Dişin üzerinde bulunan yemek artığı tipi
@@ -112,22 +118,34 @@ class ToothState {
   DebrisType debris;
   double plaqueLevel; // 0.0 (temiz) .. 1.0 (yoğun sarı-kahverengi tartar)
   int germCount; // 0..3 hareketli mikrop
+  bool hasInflamedGum; // Kızarmış/hassas diş eti
+
+  // Çekim & Yeni İmplant Diş (Level 5+)
+  bool needsExtraction; // Kurtarılamaz sallanan siyah diş (önce çekilir, sonra yeni diş takılır)
+  bool isExtracted;
+  bool hasImplant;
+  String? implantStyle; // 'pearl' | 'gold' | 'diamond' | 'rainbow'
+
+  // Çarpık Diş & Kırık Diş (Level 6+, 7+)
+  double crookedAngle; // Radyan (-0.36..+0.36); tel takılınca 0.0'a hizalanır!
+  bool isBroken; // Kırık diş ucu (repairGel ile onarılır)
+  double repairProgress; // 0.0 .. 1.0
 
   // Çürük, Matkap Temizliği ve Dolgu durumu
   bool hasHiddenCavity; // Röntgen çekilmeden görünmeyen çürük
   bool xrayRevealed; // Röntgenle tespit edildi mi?
   bool hasCavity; // Görünür çürük boşluğu
-  double
-      decayCleanProgress; // 0.0 (siyah çürük) .. 1.0 (matkapla temizlenmiş dolguya hazır!)
+  double decayCleanProgress; // 0.0 .. 1.0
   FillingOption? appliedFilling;
   double uvCureProgress; // 0.0 .. 1.0 (UV ışığı ile sertleştirme)
 
-  // Macun, Fırçalama ve Yıkama durumu
+  // Macun, Fırçalama, Yıkama ve Ağız Kokusu durumu
   bool hasToothpaste;
   Color pasteColor;
   double brushProgress; // 0.0 .. 1.0
-  double foamLevel; // 0.0 .. 1.0 (fırçalama ile artar, yıkama ile azalır)
+  double foamLevel; // 0.0 .. 1.0
   bool isRinsed;
+  bool hasBadBreath; // Yeşil ağız kokusu bulutu (breathSpray ile ferahlar)
 
   // Sıralı Diş Teli & Sticker durumu
   bool needsBracket;
@@ -143,6 +161,14 @@ class ToothState {
     this.debris = DebrisType.none,
     this.plaqueLevel = 0.0,
     this.germCount = 0,
+    this.hasInflamedGum = false,
+    this.needsExtraction = false,
+    this.isExtracted = false,
+    this.hasImplant = false,
+    this.implantStyle,
+    this.crookedAngle = 0.0,
+    this.isBroken = false,
+    this.repairProgress = 0.0,
     this.hasHiddenCavity = false,
     this.xrayRevealed = false,
     this.hasCavity = false,
@@ -154,6 +180,7 @@ class ToothState {
     this.brushProgress = 0.0,
     this.foamLevel = 0.0,
     this.isRinsed = false,
+    this.hasBadBreath = false,
     this.needsBracket = false,
     this.bracketOrder = 0,
     this.hasBracket = false,
@@ -161,9 +188,14 @@ class ToothState {
     this.sticker = ToothSticker.none,
   });
 
-  bool get needsXray => hasHiddenCavity && !xrayRevealed;
+  bool get needsXray => (hasHiddenCavity || needsExtraction) && !xrayRevealed;
   bool get needsCleaning =>
-      debris != DebrisType.none || plaqueLevel > 0.05 || germCount > 0;
+      debris != DebrisType.none ||
+      plaqueLevel > 0.05 ||
+      germCount > 0 ||
+      hasInflamedGum;
+  bool get needsImplant => needsExtraction && isExtracted && !hasImplant;
+  bool get needsRepair => isBroken && repairProgress < 1.0;
   bool get needsDrilling => hasCavity && decayCleanProgress < 1.0;
   bool get needsFilling =>
       hasCavity && decayCleanProgress >= 1.0 && appliedFilling == null;
@@ -174,8 +206,11 @@ class ToothState {
   bool get isSparklingClean =>
       !needsXray &&
       !needsCleaning &&
+      !(needsExtraction && !hasImplant) &&
+      !needsRepair &&
       !needsDrilling &&
       !needsFilling &&
       !needsUvCure &&
+      !hasBadBreath &&
       isRinsed;
 }

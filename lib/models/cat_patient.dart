@@ -19,7 +19,8 @@ class CatPatient {
   final String breed;
   final String bio;
   final String
-      waitingThought; // Bekleme koltuğunda başının üstündeki sevimli ipucu
+      waitingThought; // Bekleme koltuğunda başının üstündeki sevimli belirti & ipucu
+  final String symptomCode; // 'tartar' | 'cavity' | 'xray' | 'crooked' | 'gum' | 'extract' | 'broken' | 'breath' | 'robot' | 'royal'
   final String imageAsset;
   final Rect mouthNormalizedRect;
   final Color furPrimary;
@@ -44,6 +45,7 @@ class CatPatient {
     required this.breed,
     required this.bio,
     required this.waitingThought,
+    this.symptomCode = 'tartar',
     required this.imageAsset,
     required this.mouthNormalizedRect,
     required this.furPrimary,

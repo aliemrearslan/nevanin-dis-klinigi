@@ -113,5 +113,62 @@ void main() {
       await state.equipAccessoryById('acc_doctor_hat');
       expect(state.equippedAccessoryId, 'acc_doctor_hat');
     });
+
+    test('Kademeli 10 level ilerleyişi, yeni hastalıklar, klinik rütbe ve albüm', () async {
+      // Level 1: Sadece temizlik & fırçalama (çürük, tel, röntgen YOK!)
+      expect(kLevels[0].cavityCount, 0);
+      expect(kLevels[0].bracketCount, 0);
+      expect(kLevels[0].enableXray, false);
+      expect(kLevels[0].enableUvLight, false);
+
+      // Level 2: Dolgu + UV açılır
+      expect(kLevels[1].cavityCount > 0, true);
+      expect(kLevels[1].enableUvLight, true);
+      expect(kLevels[1].bracketCount, 0);
+
+      // Level 3: Röntgen açılır
+      expect(kLevels[2].enableXray, true);
+      expect(kLevels[2].hiddenCavityCount > 0, true);
+
+      // Level 4: Mikrop Vakumu + Diş Eti Jeli açılır
+      expect(kLevels[3].enableGerms, true);
+      expect(kLevels[3].enableGumCare, true);
+
+      // Level 5: Diş Çekme & İmplant açılır
+      expect(kLevels[4].extractCount > 0, true);
+      final l5Teeth = buildTeethForLevel(kLevels[4]);
+      expect(l5Teeth.where((t) => t.needsExtraction).length, kLevels[4].extractCount);
+
+      // Level 6: Çarpık Dişler + Diş Teli açılır
+      expect(kLevels[5].crookedCount > 0, true);
+      expect(kLevels[5].bracketCount > 0, true);
+      final l6Teeth = buildTeethForLevel(kLevels[5]);
+      expect(l6Teeth.where((t) => t.crookedAngle != 0).length, kLevels[5].crookedCount);
+
+      // Level 7: Kırık Diş Onarımı, Level 8: Ağız Kokusu Spreyi açılır
+      expect(kLevels[6].brokenCount > 0, true);
+      expect(kLevels[7].enableBreathSpray, true);
+
+      // Klinik Rütbe ve Önce/Sonra Albüm testi
+      final state = GameState();
+      expect(state.clinicRank.title, 'Stajyer Dişçi');
+      await state.completeLevel(levelNumber: 1, starsEarned: 3, coinsEarned: 100, gemsEarned: 2);
+      await state.completeLevel(levelNumber: 2, starsEarned: 3, coinsEarned: 100, gemsEarned: 2);
+      expect(state.clinicRank.title, 'Pati Doktoru');
+
+      await state.addSmileAlbumEntry(
+        const SmileAlbumEntry(
+          id: 'test_1',
+          catId: 'cat_boncuk',
+          catName: 'Tom',
+          levelNumber: 1,
+          stars: 3,
+          diagnosis: '🐟 Kılçık & Sarı Tartar Temizliği',
+          dateLabel: '26.12.2026',
+        ),
+      );
+      expect(state.smileAlbum.length, 1);
+      expect(state.unlockedImplantIds.contains('implant_pearl'), true);
+    });
   });
 }
