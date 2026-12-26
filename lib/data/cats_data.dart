@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../models/cat_patient.dart';
 
-/// 2 Ücretsiz Başlangıç Kedisi (Gri Tom & Turuncu Garfield) + 8 Satın Alınabilir Özel Hasta!
-/// Her hastanın bekleme salonunda görünen benzersiz diş rahatsızlığı & hikayesi vardır.
+/// 2 Ücretsiz Başlangıç Kedisi (Duman & Tarçın) + 8 Satın Alınabilir Özgün Hasta!
+/// Mağaza telif güvenliği için tüm karakterler özgün isimlerle tanımlanmıştır.
+/// İç ID'ler (`cat_boncuk`, `cat_pamuk`, `cat_kartopu`, vb.) kayıtlı kullanıcı verisini korumak için sabit kalır.
 const List<CatPatient> kCatPatients = [
   CatPatient(
     id: 'cat_boncuk',
-    name: 'Tom',
-    breed: 'Gri Tom Kedi',
+    name: 'Duman',
+    breed: 'Gri Tekir Kedi',
     bio: 'Balık kılçığı sıkışmış ve dişleri sararmış! İlk temizlik için harika başlangıç.',
     waitingThought: '🐟 Kılçık & Tartar!',
     symptomCode: 'tartar',
@@ -24,9 +25,9 @@ const List<CatPatient> kCatPatients = [
   ),
   CatPatient(
     id: 'cat_pamuk',
-    name: 'Garfield',
-    breed: 'Turuncu Garfield',
-    bio: 'Çok lazanya ve tatlı yemiş, siyah çürükleri dolgu & UV ışık bekliyor!',
+    name: 'Tarçın',
+    breed: 'Turuncu Tekir Kedi',
+    bio: 'Çok pasta ve şeker yemiş, siyah çürükleri dolgu & UV ışık bekliyor!',
     waitingThought: '🕳️ Çürük Dolgu!',
     symptomCode: 'cavity',
     imageAsset: 'assets/images/cat_pamuk.png',
@@ -42,7 +43,7 @@ const List<CatPatient> kCatPatients = [
   ),
   CatPatient(
     id: 'cat_kartopu',
-    name: 'Kar Topu',
+    name: 'Pamuk',
     breed: 'Van Kedisi',
     bio: 'Dondurma yüzünden gizli çürük oluşmuş! Röntgenle gizli ağrıyı bulmalısın.',
     waitingThought: '🩻 Gizli Çürük!',
@@ -96,14 +97,14 @@ const List<CatPatient> kCatPatients = [
     pattern: CatPattern.fluffyPersian,
     hasBow: true,
     unlockLevel: 0,
-    gemPrice: 12, // Elmasla açılır!
+    gemPrice: 12,
     realPriceLabel: '₺39,99',
   ),
   CatPatient(
     id: 'cat_kral',
     name: 'Kral Miyav',
-    breed: 'Altın Kral Kedi',
-    bio: 'Tüm klinik aletlerini isteyen kraliyet hastası! Altın implant ve kristal tel favorisi.',
+    breed: 'Altın Sarısı Kedi',
+    bio: 'Tüm klinik aletlerini isteyen özel hasta! Altın implant ve kristal tel favorisi.',
     waitingThought: '👑 Kraliyet Bakımı!',
     symptomCode: 'royal',
     imageAsset: 'assets/images/cat_kral.png',
@@ -122,8 +123,8 @@ const List<CatPatient> kCatPatients = [
   ),
   CatPatient(
     id: 'cat_unicat',
-    name: 'Unicat',
-    breed: 'Sihirli Unicorn Kedi',
+    name: 'Yıldız',
+    breed: 'Sihirli Boynuzlu Kedi',
     bio: 'Şeker bulutları komik yeşil ağız kokusu yapmış! Naneli sprey & gökkuşağı dolgu ister.',
     waitingThought: '💨 Ferah Sprey!',
     symptomCode: 'breath',
@@ -142,8 +143,8 @@ const List<CatPatient> kCatPatients = [
   ),
   CatPatient(
     id: 'cat_panda',
-    name: 'Minik Panda',
-    breed: 'Sevimli Bambu Pandası',
+    name: 'Bambu',
+    breed: 'Sevimli Panda Kedi',
     bio: 'Sert bambu yerken 2 dişi sallanmaya başlamış! Penseyle çekip yeni diş takmalısın.',
     waitingThought: '🦷 Sallanan Diş!',
     symptomCode: 'extract',
@@ -162,7 +163,7 @@ const List<CatPatient> kCatPatients = [
   ),
   CatPatient(
     id: 'cat_lion',
-    name: 'Aslan Kral',
+    name: 'Cesur',
     breed: 'Yavru Altın Aslan',
     bio: 'Sert kemik ısırırken dişi kırılmış! Onarım jeli ve altın diş ile cesur gülüşe kavuşacak.',
     waitingThought: '💥 Kırık Diş!',
@@ -182,8 +183,8 @@ const List<CatPatient> kCatPatients = [
   ),
   CatPatient(
     id: 'cat_robot',
-    name: 'Robot Miyav',
-    breed: 'Süper Uzay Robotu',
+    name: 'Tekno',
+    breed: 'Sevimli Uzay Robotu',
     bio: 'Gevşemiş dişleri, kırıkları ve hızlı mikropları var — tam teknoloji bakımı bekliyor!',
     waitingThought: '🤖 Süper Bakım!',
     symptomCode: 'robot',

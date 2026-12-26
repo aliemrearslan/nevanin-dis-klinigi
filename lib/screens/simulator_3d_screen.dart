@@ -12,6 +12,7 @@ import '../models/level_config.dart';
 import '../services/game_state.dart';
 import '../services/sound_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/clinic_upgrade_sheet.dart';
 import '../widgets/currency_bar.dart';
 import '../widgets/ena_branding.dart';
 import '../widgets/parental_gate_dialog.dart';
@@ -178,6 +179,7 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
       'unlockedBrackets': kBracketOptions.where(gs.isBracketUnlocked).map((b) => b.id).toList(),
       'unlockedAccessoryIds': gs.unlockedAccessoryIds,
       'unlockedImplantIds': gs.unlockedImplantIds,
+      'clinicUpgrades': gs.clinicUpgrades,
       'equippedThemeId': gs.equippedThemeId,
       'equippedAccessoryId': gs.equippedAccessoryId,
       'stickersUnlocked': gs.hasStickersUnlocked,
@@ -362,7 +364,9 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
       stars = 2;
     }
 
-    final coinsEarned = level.rewardCoins + (stars == 3 ? 40 : 0);
+    final baseCoins = level.rewardCoins + (stars == 3 ? 40 : 0);
+    final bonusPct = widget.gameState.clinicGoldBonusPercent;
+    final coinsEarned = widget.gameState.applyClinicGoldBonus(baseCoins);
     final gemsEarned = level.rewardGems + (stars == 3 ? 1 : 0);
 
     await widget.gameState.completeLevel(
@@ -405,6 +409,7 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         afterPhotoBase64: afterPhoto,
         clinicRank: widget.gameState.clinicRank,
         totalStars: widget.gameState.totalStars,
+        clinicBonusPercent: bonusPct,
         nextLevelTeaser: nextTeaser,
         onNextLevel: () {
           Navigator.of(ctx).pop();
@@ -629,6 +634,25 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
       MaterialPageRoute(builder: (_) => ShopScreen(gameState: widget.gameState)),
     );
     await _syncStateTo3D();
+  }
+
+  /// Üst bardaki pembe mağaza/klinik ikonundan alttan açılan 6 Slotlu "Kliniği Geliştir" paneli!
+  void _openClinicUpgradeSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ClinicUpgradeSheet(
+        gameState: widget.gameState,
+        onSlotUpgraded: (slotId, newLevel) {
+          final idJs = jsonEncode(slotId);
+          _controller?.runJavaScript(
+            'window.Pati3D && window.Pati3D.triggerSlotUpgrade($idJs, $newLevel);',
+          );
+        },
+        onOpenFullShop: _openShop,
+      ),
+    );
   }
 
   Future<void> _openLevelMap() async {
@@ -1006,8 +1030,8 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
                             icon: Icons.storefront_rounded,
                             color: AppTheme.primaryPink,
                             iconColor: Colors.white,
-                            tooltip: 'MAĞAZA',
-                            onTap: _openShop,
+                            tooltip: 'Kliniği Geliştir',
+                            onTap: _openClinicUpgradeSheet,
                           ),
                           const Spacer(),
                           CurrencyBar(gameState: widget.gameState, onShopTap: _openShop),

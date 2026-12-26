@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pati_discisi/data/cats_data.dart';
 import 'package:pati_discisi/data/levels_data.dart';
 import 'package:pati_discisi/data/shop_catalog.dart';
+import 'package:pati_discisi/models/clinic_upgrade.dart';
 import 'package:pati_discisi/screens/clinic_game_screen.dart';
 import 'package:pati_discisi/services/game_state.dart';
 import 'package:pati_discisi/services/store_service.dart';
@@ -169,6 +170,40 @@ void main() {
       );
       expect(state.smileAlbum.length, 1);
       expect(state.unlockedImplantIds.contains('implant_pearl'), true);
+    });
+
+    test('Telif güvenli kedi isimleri ve 6 slotlu klinik geliştirme +%5 altın bonusu', () async {
+      // Kedi isimleri telif güvenli özgün isimlerle güncellendi
+      expect(getCatById('cat_boncuk').name, 'Duman');
+      expect(getCatById('cat_pamuk').name, 'Tarçın');
+      expect(getCatById('cat_kartopu').name, 'Pamuk');
+      expect(getCatById('cat_lion').name, 'Cesur');
+
+      expect(kClinicUpgradeSlots.length, 6);
+      final state = GameState(); // Başlangıç: 200 Altın
+      expect(state.clinicGoldBonusPercent, 0);
+      expect(state.clinicUpgradeLevel('muayene_tezgahi'), 0);
+
+      // Lv1 Peluş Minderli (150 Altın) satın al -> 50 Altın kalır, +%5 bonus!
+      final ok1 = await state.upgradeClinicSlot('muayene_tezgahi');
+      expect(ok1, true);
+      expect(state.clinicUpgradeLevel('muayene_tezgahi'), 1);
+      expect(state.coins, 50);
+      expect(state.clinicGoldBonusPercent, 5);
+      expect(state.applyClinicGoldBonus(200), 210);
+
+      // Yetersiz altın (50 < 120) ile bitki_dekor Lv1 alınamaz
+      final fail = await state.upgradeClinicSlot('bitki_dekor');
+      expect(fail, false);
+
+      // Ödüllü Video kancasıyla +100 Altın kazan -> 150 Altın -> bitki_dekor Lv1 alınır (+%10 bonus!)
+      await state.grantRewardedAdCoins(amount: 100);
+      expect(state.coins, 150);
+      final ok2 = await state.upgradeClinicSlot('bitki_dekor');
+      expect(ok2, true);
+      expect(state.clinicUpgradeLevel('bitki_dekor'), 1);
+      expect(state.clinicGoldBonusPercent, 10);
+      expect(state.applyClinicGoldBonus(200), 220);
     });
   });
 }

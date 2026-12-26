@@ -1,11 +1,16 @@
-const CACHE_NAME = 'neva-dis-klinigi-v6';
+const CACHE_NAME = 'neva-dis-klinigi-v7';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './three.min.js',
+  './vendor/GLTFLoader.js',
+  './vendor/DRACOLoader.js',
+  './vendor/RoomEnvironment.js',
   './audio_3d.js',
+  './cat_models_config.js',
   './cat_models_3d.js',
+  './model_loader_service.js',
   './tools_3d.js',
   './pwa_shell.js',
   './icons/icon-192.png',

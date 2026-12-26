@@ -206,7 +206,7 @@ const List<ShopItem> kShopCatalog = [
     id: 'bundle_vip_all',
     title: 'Hepsi Açık Aile Mega Paketi (VIP)',
     description:
-        'TÜM 10 3D karakter (Unicat, Panda, Aslan, Robot dahil), TÜM sihirli temalar, aksesuarlar, özel aletler & reklamsız!',
+        'TÜM 10 3D karakter (Yıldız, Bambu, Cesur, Tekno dahil), TÜM sihirli temalar, aksesuarlar, özel aletler & reklamsız!',
     category: ShopCategory.bundles,
     currency: PurchaseCurrency.realMoney,
     realPriceLabel: '₺149,99',
@@ -222,7 +222,7 @@ const List<ShopItem> kShopCatalog = [
     id: 'bundle_star_friends',
     title: 'Süper 3D Dostlar Paketi',
     description:
-        'Unicat + Minik Panda + Aslan Kral + Robot Miyav — 4 yepyeni 3D hasta + 1.200 Altın!',
+        'Yıldız + Bambu + Cesur + Tekno — 4 yepyeni 3D hasta + 1.200 Altın!',
     category: ShopCategory.bundles,
     currency: PurchaseCurrency.realMoney,
     realPriceLabel: '₺99,99',

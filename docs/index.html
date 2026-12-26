@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Neva Diş Kliniği">
-<meta name="theme-color" content="#6b878c">
+<meta name="theme-color" content="#eaf6f2">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #b8f1ee; font-family: -apple-system, BlinkMacSystemFont, "Rounded", sans-serif; touch-action: none; }
@@ -159,8 +159,13 @@
 
 <script src="pwa_shell.js"></script>
 <script src="three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/DRACOLoader.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
 <script src="audio_3d.js"></script>
+<script src="cat_models_config.js"></script>
 <script src="cat_models_3d.js"></script>
+<script src="model_loader_service.js"></script>
 <script src="tools_3d.js"></script>
 <script>
 (function () {
@@ -180,6 +185,14 @@
     unlockedBrackets: ['brace_classic_pink', 'brace_classic_blue'],
     unlockedAccessoryIds: ['acc_bow_classic', 'acc_doctor_hat'],
     unlockedImplantIds: ['implant_pearl'],
+    clinicUpgrades: {
+      muayene_tezgahi: 0,
+      kose_akvaryum: 0,
+      bitki_dekor: 0,
+      duvar_ekipman: 0,
+      tavan_aydinlatma: 0,
+      oyuncak_standi: 0,
+    },
     equippedThemeId: 'theme_classic',
     equippedAccessoryId: 'none',
     stickersUnlocked: false,
@@ -278,12 +291,12 @@
     stickerPlacer: '⭐ Diş Süsle & Kediyi Giydir!',
   };
 
-  // ==================== KOYU PASTEL SERAMİK FAYANS ZEMİN + SİHİRLİ 3D KLİNİK TEMALARI ====================
+  // ==================== PARLAK SICAK STÜDYO KLİNİK TEMALARI (PİXAR / CASUAL STİLİ) ====================
   const THEME_PALETTES = {
-    theme_classic: { bg: 0x6b878c, tileA: '#92a8aa', tileB: '#7a9194', grout: '#556a6e', wallTop1: '#68848a', wallTop2: '#7a979c', wallBot: '#a3998c', sofa: '#3c6270', cushion: '#4e7887' },
-    theme_unicorn: { bg: 0x7d5a78, tileA: '#a382a0', tileB: '#896a88', grout: '#5f455e', wallTop1: '#7d5a7a', wallTop2: '#8f6b8e', wallBot: '#a890a4', sofa: '#6e4268', cushion: '#875580' },
-    theme_space:   { bg: 0x111830, tileA: '#223052', tileB: '#192440', grout: '#32b8c7', wallTop1: '#0e162e', wallTop2: '#1a274d', wallBot: '#141e3b', sofa: '#2c3d6e', cushion: '#3a518f' },
-    theme_castle:  { bg: 0x7a5460, tileA: '#9e8b74', tileB: '#877560', grout: '#5c4e3e', wallTop1: '#78525e', wallTop2: '#8c6570', wallBot: '#a89784', sofa: '#6e3447', cushion: '#87465b' },
+    theme_classic: { bg: 0xeaf6f2, tileA: '#fbf9f2', tileB: '#f0ede4', grout: '#dfd8cb', wallTop1: '#eaf6f2', wallTop2: '#f4fbf8', wallBot: '#d9b38c', sofa: '#fffdf9', cushion: '#d9b38c' },
+    theme_unicorn: { bg: 0xfceef5, tileA: '#fff7fb', tileB: '#f7e6f2', grout: '#e6cce0', wallTop1: '#fdeef6', wallTop2: '#f6e8fc', wallBot: '#e8b8d6', sofa: '#fff9fc', cushion: '#f3b7d4' },
+    theme_space:   { bg: 0x1e2c52, tileA: '#2e4170', tileB: '#25355e', grout: '#45d0e0', wallTop1: '#1c2a4f', wallTop2: '#283c6e', wallBot: '#203159', sofa: '#39528a', cushion: '#4a68ab' },
+    theme_castle:  { bg: 0xf9f1e6, tileA: '#fffbf2', tileB: '#f4e9d6', grout: '#e0cfa9', wallTop1: '#fbf3e8', wallTop2: '#f5e6d3', wallBot: '#d9b38c', sofa: '#fff9ef', cushion: '#f0cf85' },
   };
 
   function createTileFloorTexture(themeId) {
@@ -388,11 +401,11 @@
     return tex;
   }
 
-  // ==================== THREE.JS 3D SAHNE ====================
+  // ==================== THREE.JS 3D SAHNE (PARLAK SICAK 3 NOKTALI STÜDYO IŞIĞI) ====================
   const wrap = document.getElementById('canvas-wrap');
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x6b878c);
-  scene.fog = new THREE.Fog(0x6b878c, 24, 54);
+  scene.background = new THREE.Color(0xeaf6f2);
+  scene.fog = new THREE.Fog(0xeaf6f2, 26, 58);
 
   const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
   const initWaitScale = Math.max(1.0, 0.94 / Math.max(0.36, window.innerWidth / window.innerHeight));
@@ -404,23 +417,49 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.80;
+  renderer.toneMappingExposure = 1.18;
+  if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+  } else if ('outputEncoding' in renderer && THREE.sRGBEncoding) {
+    renderer.outputEncoding = THREE.sRGBEncoding;
+  }
   wrap.appendChild(renderer.domElement);
 
-  // Göz yormayan, parlamayan sıcak koyu-pastel stüdyo aydınlatması
-  scene.add(new THREE.HemisphereLight(0xeae1d6, 0x6b6058, 0.56));
-  const keyLight = new THREE.DirectionalLight(0xffeede, 0.72);
-  keyLight.position.set(3.5, 6.8, 5.8);
+  // Ortam Yansıması (PMREMGenerator + RoomEnvironment): .glb modellerde yumuşak stüdyo parlama ve derinlik!
+  try {
+    if (THREE.PMREMGenerator && THREE.RoomEnvironment) {
+      const pmremGen = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new THREE.RoomEnvironment();
+      scene.environment = pmremGen.fromScene(roomEnv, 0.04).texture;
+      roomEnv.dispose();
+      pmremGen.dispose();
+    }
+  } catch (_) {}
+
+  // 1) Dolgu Işığı (HemisphereLight): Üst sıcak krem (#FFFFFF), alt yumuşak nane/bej (#D6ECE4), şiddet 1.0
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd6ece4, 1.0));
+
+  // 2) Ana Güneş / Pencere Işığı (DirectionalLight): Sıcak beyaz (#FFF5E4), şiddet 1.6, sağ üst önden 45°!
+  const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.6);
+  keyLight.position.set(5.5, 7.5, 6.0);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.bias = -0.0005;
+  keyLight.shadow.camera.near = 1;
+  keyLight.shadow.camera.far = 30;
+  keyLight.shadow.camera.left = -12;
+  keyLight.shadow.camera.right = 16;
+  keyLight.shadow.camera.top = 10;
+  keyLight.shadow.camera.bottom = -8;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x88aeb4, 0.22);
-  rimLight.position.set(-4.5, 3.2, -2.5);
+  // 3) Kenar Işığı (Rim Light): Karakterleri duvardan ayıran soğuk-beyaz arka ışık (#E0F7FA, 0.6)
+  const rimLight = new THREE.DirectionalLight(0xe0f7fa, 0.6);
+  rimLight.position.set(-4.0, 4.2, -5.5);
   scene.add(rimLight);
 
   // Ağız içi yumuşak yardımcı ışık + GERÇEK DİŞÇİ MUAYENE LAMBASI SPOT IŞIĞI (Sadece ağız & dişleri parlak aydınlatır!)
-  const mouthLight = new THREE.PointLight(0xfff4e0, 0.45, 4.8);
+  const mouthLight = new THREE.PointLight(0xfff4e0, 0.48, 4.8);
   mouthLight.position.set(0, -0.45, 2.05);
   scene.add(mouthLight);
 
@@ -436,13 +475,13 @@
   const particles = Tools3D.createParticleSystem(scene);
   const flexCable = Tools3D.createFlexibleCable(scene);
 
-  // Saten Mat-Parlak Koyu Pastel Seramik Fayans Zemin + Temaya Göre Değişen 3D Klinik Duvarı!
+  // Sıcak Açık Krem/Beyaz Seramik Fayans Zemin (roughness: 0.35, hafif yansımalı) + Pastel Nane/Meşe Duvar!
   const roomGroup = new THREE.Group();
   const floorMat = new THREE.MeshPhysicalMaterial({
     map: createTileFloorTexture('theme_classic'),
-    roughness: 0.50,
-    clearcoat: 0.20,
-    clearcoatRoughness: 0.38,
+    roughness: 0.35,
+    clearcoat: 0.32,
+    clearcoatRoughness: 0.25,
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(58, 24), floorMat);
   floor.rotation.x = -Math.PI * 0.5;
@@ -452,10 +491,11 @@
 
   const backWallMat = new THREE.MeshStandardMaterial({
     map: createClinicWallTexture('theme_classic'),
-    roughness: 0.90,
+    roughness: 0.82,
   });
   const backWall = new THREE.Mesh(new THREE.PlaneGeometry(58, 16), backWallMat);
   backWall.position.set(6, 2.2, -4.2);
+  backWall.receiveShadow = true;
   roomGroup.add(backWall);
 
   const themeDecorGroup = new THREE.Group();
@@ -509,149 +549,192 @@
     }
   }
 
-  // ==================== BEKLEME SALONU (BİR EKRANDA 3 KEDİ YAN YANA!) ====================
+  // ==================== BEKLEME SALONU (.GLB KEDİ YÜKLEYİCİ + 6 SLOTLU 3D KLİNİK YÜKSELTME!) ====================
   const waitingGroup = new THREE.Group();
   scene.add(waitingGroup);
+  const clinicSlotsGroup = new THREE.Group();
+  waitingGroup.add(clinicSlotsGroup);
+
   let waitingCats = [];
+  let clinicSlotEntries = []; // { id, level, root, mixer, animatedParts, popT }
+  let waitingBuildToken = 0;
+  let slotFocusTimer = 0;
+  let slotFocusY = 0.28;
   const CAT_SPACING = 2.15;
+  const COUNTER_TOP_Y = -1.42; // Kedilerin box.min.y = 0 hizasıyla sıfır oturduğu modern tezgâh üstü!
   let waitingScrollX = CAT_SPACING * 1.0;
   let waitingTargetScrollX = CAT_SPACING * 1.0;
 
+  async function rebuildClinicSlots(highlightSlotId) {
+    while (clinicSlotsGroup.children.length > 0) clinicSlotsGroup.remove(clinicSlotsGroup.children[0]);
+    clinicSlotEntries = [];
+    const upgrades = appState.clinicUpgrades || {};
+    const slots = window.CLINIC_UPGRADE_SLOTS || [];
+
+    for (const slotCfg of slots) {
+      const lvl = upgrades[slotCfg.id] || 0;
+      if (lvl <= 0) continue;
+      const loaded = await ModelLoaderService.loadClinicSlotModel(slotCfg, lvl);
+      if (!loaded || !loaded.object) continue;
+
+      const holder = new THREE.Group();
+      holder.position.set(slotCfg.position.x, slotCfg.position.y, slotCfg.position.z);
+      holder.rotation.y = slotCfg.rotationY || 0;
+      holder.add(loaded.object);
+
+      const isPopping = highlightSlotId && highlightSlotId === slotCfg.id;
+      if (isPopping) holder.scale.setScalar(0.01);
+      clinicSlotsGroup.add(holder);
+
+      clinicSlotEntries.push({
+        id: slotCfg.id,
+        level: lvl,
+        root: holder,
+        mixer: loaded.mixer || null,
+        animatedParts: loaded.animatedParts || [],
+        popT: isPopping ? 0.001 : 1.0,
+      });
+
+      if (isPopping) {
+        const burstPos = new THREE.Vector3(slotCfg.position.x, slotCfg.position.y + 0.65, slotCfg.position.z + 0.35);
+        particles.spawn(burstPos, 'sparkle', 0xffd32a, 28);
+        particles.spawn(burstPos, 'sparkle', 0x74f5e4, 16);
+      }
+    }
+  }
+
   function buildWaitingRoom() {
-    while (waitingGroup.children.length > 0) waitingGroup.remove(waitingGroup.children[0]);
+    waitingBuildToken++;
+    const myToken = waitingBuildToken;
+    // clinicSlotsGroup hariç tüm eski bekleme salonu objelerini temizle
+    for (let i = waitingGroup.children.length - 1; i >= 0; i--) {
+      if (waitingGroup.children[i] !== clinicSlotsGroup) {
+        waitingGroup.remove(waitingGroup.children[i]);
+      }
+    }
     waitingCats = [];
     const cats = appState.cats || [];
     const spacing = CAT_SPACING;
-    const totalW = Math.max(8, cats.length * spacing + 2.2);
+    const totalW = Math.max(8.4, cats.length * spacing + 2.0);
     const centerX = (cats.length - 1) * spacing * 0.5;
 
     const pal = THEME_PALETTES[appState.equippedThemeId] || THEME_PALETTES.theme_classic;
-    // Gerçek dokuma kumaşlı tema uyumlu bekleme koltuğu + dekoratif pastel yastıklar + bitki!
-    const sofaMat = new THREE.MeshStandardMaterial({ map: createFabricTexture(pal.sofa), roughness: 0.82 });
-    const cushionMat = new THREE.MeshStandardMaterial({ map: createFabricTexture(pal.cushion), roughness: 0.78 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb07c4f, roughness: 0.58 });
 
-    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.52, 2.35), sofaMat);
-    seatBase.position.set(centerX, -2.02, -0.35);
-    waitingGroup.add(seatBase);
-
-    cats.forEach((_, idx) => {
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(spacing - 0.14, 0.42, 2.15), cushionMat);
-      pad.position.set(idx * spacing, -1.62, -0.25);
-      waitingGroup.add(pad);
+    // MODERN YUVARLATILMIŞ SICAK BEYAZ & AÇIK MEŞE AHŞAP VETERİNER MUAYENE ÜNİTESİ!
+    const counterWhiteMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(pal.sofa),
+      roughness: 0.28,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.24,
+    });
+    const oakWoodMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(pal.cushion),
+      roughness: 0.46,
+    });
+    const mintTrimMat = new THREE.MeshPhysicalMaterial({
+      color: 0x9ce3d1,
+      roughness: 0.32,
+      clearcoat: 0.35,
     });
 
-    const backrest = new THREE.Mesh(new THREE.BoxGeometry(totalW, 2.25, 0.52), sofaMat);
-    backrest.position.set(centerX, -0.78, -1.42);
-    waitingGroup.add(backrest);
+    // Alt kabin gövdesi + ahşap baza + yuvarlatılmış sıcak beyaz üst tabla (üst yüzeyi tam y = COUNTER_TOP_Y = -1.42)
+    const cabBody = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.96, 1.98), counterWhiteMat);
+    cabBody.position.set(centerX, -2.07, -0.25);
+    cabBody.castShadow = true;
+    cabBody.receiveShadow = true;
+    waitingGroup.add(cabBody);
 
-    [-spacing * 0.68, (cats.length - 1) * spacing + spacing * 0.68].forEach((ax, ai) => {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 2.35, 16), sofaMat);
-      arm.rotation.x = Math.PI * 0.5;
-      arm.position.set(ax, -1.25, -0.32);
-      waitingGroup.add(arm);
+    const oakBase = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.08, 0.16, 2.06), oakWoodMat);
+    oakBase.position.set(centerX, -2.47, -0.25);
+    oakBase.receiveShadow = true;
+    waitingGroup.add(oakBase);
 
-      // Pastel dekoratif koltuk kırlenti
-      const pillow = new THREE.Mesh(
-        new THREE.SphereGeometry(0.45, 16, 12),
-        new THREE.MeshStandardMaterial({ map: createFabricTexture(ai === 0 ? '#f3b7c2' : '#f4dda2'), roughness: 0.85 })
-      );
-      pillow.scale.set(0.85, 0.95, 0.45);
-      pillow.position.set(ax + (ai === 0 ? 0.55 : -0.55), -1.02, -0.88);
-      pillow.rotation.z = ai === 0 ? -0.22 : 0.22;
-      waitingGroup.add(pillow);
-    });
+    // Yuvarlatılmış ön kenarlı modern üst tezgâh tablası (y = -1.58 .. -1.42)
+    const topSlab = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.14, 0.16, 2.10), oakWoodMat);
+    topSlab.position.set(centerX, -1.50, -0.25);
+    topSlab.castShadow = true;
+    topSlab.receiveShadow = true;
+    waitingGroup.add(topSlab);
 
-    for (let i = 0; i < 6; i++) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.09, 0.55, 12), woodMat);
-      leg.position.set(-spacing * 0.5 + (i / 5) * (totalW - 0.8), -2.42, 0.52);
-      waitingGroup.add(leg);
+    const frontRoundEdge = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, totalW + 0.14, 16),
+      oakWoodMat
+    );
+    frontRoundEdge.rotation.z = Math.PI * 0.5;
+    frontRoundEdge.position.set(centerX, -1.50, 0.80);
+    waitingGroup.add(frontRoundEdge);
+
+    // Yumuşak nane pastel çekmece şeritleri + sıcak ahşap kulplar
+    for (let d = 0; d < Math.max(3, cats.length); d++) {
+      const dx = d * spacing;
+      const drawer = new THREE.Mesh(new THREE.BoxGeometry(spacing - 0.28, 0.56, 0.05), mintTrimMat);
+      drawer.position.set(dx, -2.02, 0.74);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.42, 10), oakWoodMat);
+      handle.rotation.z = Math.PI * 0.5;
+      handle.position.set(dx, -1.86, 0.79);
+      waitingGroup.add(drawer, handle);
     }
 
-    // Ahşap Çerçeveli "NEVA'NIN DİŞ KLİNİĞİ" Duvar Tablosu + Seramik Saksıda Yeşil Bitki
+    // Sıcak ahşap çerçeveli, gölgeli, net okunabilir "NEVA'NIN DİŞ KLİNİĞİ" duvar tablosu!
     const posterCv = document.createElement('canvas');
     posterCv.width = 256; posterCv.height = 256;
     const pctx = posterCv.getContext('2d');
-    pctx.fillStyle = '#fdfaf2'; pctx.fillRect(0, 0, 256, 256);
-    pctx.fillStyle = '#e4f4ef'; pctx.fillRect(14, 14, 228, 228);
-    pctx.font = '104px sans-serif'; pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
-    pctx.fillText('🦷', 128, 108);
-    pctx.fillStyle = '#e06488'; pctx.font = 'bold 24px -apple-system, sans-serif';
-    pctx.fillText("NEVA'NIN", 128, 186);
-    pctx.fillStyle = '#4e7a85'; pctx.font = 'bold 20px -apple-system, sans-serif';
+    pctx.fillStyle = '#fffdf8'; pctx.fillRect(0, 0, 256, 256);
+    pctx.fillStyle = '#eaf6f2'; pctx.fillRect(14, 14, 228, 228);
+    pctx.font = '102px sans-serif'; pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+    pctx.fillText('🦷', 128, 106);
+    pctx.fillStyle = '#e05882'; pctx.font = 'bold 25px -apple-system, sans-serif';
+    pctx.fillText("NEVA'NIN", 128, 184);
+    pctx.fillStyle = '#2d6a65'; pctx.font = 'bold 21px -apple-system, sans-serif';
     pctx.fillText('DİŞ KLİNİĞİ', 128, 214);
     const posterTex = new THREE.CanvasTexture(posterCv);
-    [1.32, 6.6, 11.8].forEach((px) => {
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.18, 2.18, 0.14), woodMat);
-      frame.position.set(px, 1.85, -3.95);
-      const art = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.92), new THREE.MeshBasicMaterial({ map: posterTex }));
-      art.position.set(px, 1.85, -3.86);
+    [1.35, 8.85].forEach((px) => {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.14, 2.14, 0.14), oakWoodMat);
+      frame.position.set(px, 1.92, -3.96);
+      frame.castShadow = true;
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.88), new THREE.MeshBasicMaterial({ map: posterTex }));
+      art.position.set(px, 1.92, -3.87);
       waitingGroup.add(frame, art);
     });
 
-    // Gerçekçi krem seramik saksı + yumuşak yeşil salon bitkisi
-    [-2.2, (cats.length - 1) * spacing + 2.2].forEach((px) => {
-      const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.42, 0.30, 0.72, 18),
-        new THREE.MeshPhysicalMaterial({ color: 0xf5efe2, roughness: 0.35, clearcoat: 0.5 })
-      );
-      pot.position.set(px, -2.18, -0.8);
-      waitingGroup.add(pot);
-      const leafMat = new THREE.MeshStandardMaterial({ color: 0x6ea87d, roughness: 0.58 });
-      for (let l = 0; l < 7; l++) {
-        const a = (l / 7) * Math.PI * 2;
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), leafMat);
-        leaf.scale.set(0.72, 1.48, 0.22);
-        leaf.position.set(px + Math.cos(a) * 0.34, -1.42 + (l % 2) * 0.24, -0.8 + Math.sin(a) * 0.34);
-        leaf.rotation.set(Math.sin(a) * 0.45, a, Math.cos(a) * 0.4);
-        waitingGroup.add(leaf);
-      }
-    });
+    // 6 Slotlu 3D Klinik Dekorasyonlarını Yükle!
+    rebuildClinicSlots(null);
 
+    // HER KEDİYİ MERKEZİ ModelLoaderService (.glb + Draco + Box3 Auto-Normalize + Fallback) İLE YÜKLE!
     cats.forEach((cat, idx) => {
-      const rig = CatModels3D.buildCat3D(cat, { withTeeth: false });
-      rig.root.scale.setScalar(0.47);
-      rig.root.position.set(idx * spacing, -0.18, -0.18);
-      rig.root.userData = { waitingCatId: cat.id };
-
       const unlocked = appState.unlockedCatIds.includes(cat.id);
-      let lockMesh = null;
-      if (!unlocked) {
-        lockMesh = new THREE.Group();
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffc312, metalness: 0.85, roughness: 0.18 });
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.40, 0.20), goldMat);
-        const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.048, 10, 20, Math.PI), goldMat);
-        shackle.position.y = 0.21;
-        lockMesh.add(box, shackle);
-        lockMesh.position.set(idx * spacing, -0.48, 1.02);
-        waitingGroup.add(lockMesh);
-      }
+      const slotGroup = new THREE.Group();
+      // Kedinin en alt noktası (box.min.y = 0) tam modern tezgâhın üstüne sıfır oturur!
+      slotGroup.position.set(idx * spacing, COUNTER_TOP_Y, -0.22);
+      slotGroup.userData = { waitingCatId: cat.id };
+      waitingGroup.add(slotGroup);
 
+      // Kilitli kedilerde kaba 3D kilit kutusu YOK — sadece temiz 2D UI rozeti + yarı-saydam kedi silüeti!
       const badgeCv = document.createElement('canvas');
-      badgeCv.width = 256; badgeCv.height = 76;
+      badgeCv.width = 256; badgeCv.height = 78;
       const bctx = badgeCv.getContext('2d');
-      bctx.fillStyle = unlocked ? '#ffffff' : '#fff0f5';
+      bctx.fillStyle = unlocked ? '#ffffff' : '#fff2f7';
       bctx.strokeStyle = unlocked ? '#2ed573' : '#ff5e99';
       bctx.lineWidth = 8;
-      bctx.beginPath(); bctx.roundRect(6, 6, 244, 64, 28); bctx.fill(); bctx.stroke();
+      bctx.beginPath(); bctx.roundRect(6, 6, 244, 66, 28); bctx.fill(); bctx.stroke();
       bctx.fillStyle = '#2d2a4a'; bctx.font = 'bold 28px -apple-system, sans-serif';
       bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
-      bctx.fillText(unlocked ? cat.name : '🔒 ' + (cat.priceLabel || cat.name), 128, 39);
+      bctx.fillText(unlocked ? cat.name : '🔒 ' + (cat.priceLabel || cat.name), 128, 40);
       const badgePlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.58, 0.47),
+        new THREE.PlaneGeometry(1.56, 0.48),
         new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(badgeCv), transparent: true })
       );
-      badgePlane.position.set(idx * spacing, -1.66, 0.92);
+      badgePlane.position.set(idx * spacing, -1.78, 0.90);
       badgePlane.userData = { waitingCatId: cat.id };
       waitingGroup.add(badgePlane);
 
-      // Bekleme salonunda her kedinin başının üstünde kendi hastalığını gösteren canlı belirti balonu!
+      // Baş üstü canlı hastalık belirtisi 2D rozeti
       const symText = cat.waitingThought || '🦷 Dişime bak!';
       const symCv = document.createElement('canvas');
       symCv.width = 256; symCv.height = 64;
       const sctx = symCv.getContext('2d');
-      sctx.fillStyle = 'rgba(255, 253, 245, 0.95)';
-      sctx.strokeStyle = unlocked ? '#6c5ce7' : '#ff9f43';
+      sctx.fillStyle = 'rgba(255, 253, 248, 0.96)';
+      sctx.strokeStyle = unlocked ? '#4ecdc4' : '#ff9f43';
       sctx.lineWidth = 6;
       sctx.beginPath(); sctx.roundRect(6, 6, 244, 52, 24); sctx.fill(); sctx.stroke();
       sctx.fillStyle = '#2d2a4a'; sctx.font = 'bold 23px -apple-system, sans-serif';
@@ -661,39 +744,49 @@
         new THREE.PlaneGeometry(1.52, 0.38),
         new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(symCv), transparent: true })
       );
-      symPlane.position.set(idx * spacing, 0.72, 0.45);
+      symPlane.position.set(idx * spacing, 0.50, 0.45);
       symPlane.userData = { waitingCatId: cat.id };
       waitingGroup.add(symPlane);
 
-      // Belirti görseli: ağrıyan yanak şişliği / kızarıklık veya yeşil nefes bulutu!
       let symptomFx = null;
       if (cat.symptomCode === 'breath') {
         symptomFx = new THREE.Group();
-        const pm = new THREE.MeshBasicMaterial({ color: 0x7bed48, transparent: true, opacity: 0.55 });
+        const pm = new THREE.MeshBasicMaterial({ color: 0x7bed48, transparent: true, opacity: 0.52 });
         for (let bp = 0; bp < 2; bp++) {
-          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.11 + bp * 0.04, 10, 10), pm);
-          sp.position.set(0.24 + bp * 0.16, -0.18 + bp * 0.12, 0.72);
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.10 + bp * 0.035, 10, 10), pm);
+          sp.position.set(0.24 + bp * 0.15, -0.35 + bp * 0.12, 0.65);
           symptomFx.add(sp);
         }
         symptomFx.position.set(idx * spacing, 0, 0);
         waitingGroup.add(symptomFx);
-      } else if (cat.symptomCode === 'cavity' || cat.symptomCode === 'extract' || cat.symptomCode === 'broken') {
-        // Sevimli pembe yanak ağrı bandı / şiş yanak belirtisi
-        const cheekPatch = new THREE.Mesh(
-          new THREE.SphereGeometry(0.16, 12, 10),
-          new THREE.MeshBasicMaterial({ color: 0xff7675, transparent: true, opacity: 0.48 })
-        );
-        cheekPatch.scale.set(1.2, 0.9, 0.5);
-        cheekPatch.position.set(0.36, -0.12, 0.56);
-        rig.headGroup.add(cheekPatch);
       }
 
-      rig.root.traverse((obj) => { obj.userData.waitingCatId = cat.id; });
-      if (unlocked && appState.equippedAccessoryId && appState.equippedAccessoryId !== 'none') {
-        rig.accessorySlot.add(CatModels3D.buildAccessoryMesh(appState.equippedAccessoryId));
-      }
-      waitingGroup.add(rig.root);
-      waitingCats.push({ rig, cat, idx, unlocked, lockMesh, symPlane, symptomFx, jumpT: 0 });
+      const wcRecord = {
+        cat,
+        idx,
+        unlocked,
+        slotGroup,
+        modelObj: null,
+        rig: null,
+        mixer: null,
+        symPlane,
+        symptomFx,
+        jumpT: 0,
+        baseY: COUNTER_TOP_Y,
+      };
+      waitingCats.push(wcRecord);
+
+      ModelLoaderService.loadCatModel(cat, { locked: !unlocked, targetHeight: 1.45 }).then((res) => {
+        if (myToken !== waitingBuildToken || !res || !res.object) return;
+        res.object.traverse((obj) => { obj.userData.waitingCatId = cat.id; });
+        if (unlocked && res.rig && res.rig.accessorySlot && appState.equippedAccessoryId && appState.equippedAccessoryId !== 'none') {
+          res.rig.accessorySlot.add(CatModels3D.buildAccessoryMesh(appState.equippedAccessoryId));
+        }
+        slotGroup.add(res.object);
+        wcRecord.modelObj = res.object;
+        wcRecord.rig = res.rig || null;
+        wcRecord.mixer = res.mixer || null;
+      });
     });
   }
 
@@ -2147,7 +2240,14 @@
         if (h.object.userData && h.object.userData.waitingCatId) {
           const catId = h.object.userData.waitingCatId;
           const wc = waitingCats.find((c) => c.cat.id === catId);
-          if (wc) { wc.jumpT = 1.0; DentalAudio.playMeow(); notifyFlutter({ type: 'tapWaitingCat', catId }); }
+          if (wc) {
+            // Muayeneye geçmeden önce 200ms tatlı squash & stretch zıplama tepkisi!
+            wc.jumpT = 1.0;
+            DentalAudio.playMeow('greet');
+            setTimeout(() => {
+              notifyFlutter({ type: 'tapWaitingCat', catId });
+            }, 200);
+          }
           break;
         }
       }
@@ -2184,37 +2284,94 @@
     if (mode === 'waiting') {
       const waitScale = Math.max(1.0, 0.94 / Math.max(0.36, camera.aspect));
       waitingScrollX += (waitingTargetScrollX - waitingScrollX) * Math.min(1, dt * 6);
-      camera.position.lerp(new THREE.Vector3(waitingScrollX, 0.28, 9.0 * waitScale), dt * 4.5);
+      if (slotFocusTimer > 0) slotFocusTimer = Math.max(0, slotFocusTimer - dt);
+      const camTargetY = slotFocusTimer > 0 ? slotFocusY : 0.28;
+      camera.position.lerp(new THREE.Vector3(waitingScrollX, camTargetY, 9.0 * waitScale), dt * 4.5);
       camera.lookAt(waitingScrollX, -0.46, 0);
       flexCable.mesh.visible = false;
       dentalSpotLight.intensity = 0.0;
 
-      waitingCats.forEach((wc) => {
-        const ph = tAccum * 0.95 + wc.idx * 1.1;
-        wc.rig.headGroup.position.y = Math.sin(ph) * 0.025 + Math.sin(wc.jumpT * Math.PI) * 0.24;
-        wc.rig.headGroup.rotation.y = Math.sin(ph * 0.55) * 0.10;
-        wc.rig.headGroup.rotation.z = Math.cos(ph * 0.45) * 0.025;
-        wc.rig.lowerJawPivot.rotation.x = wc.jumpT > 0.1 ? 0.25 : 0.0;
-        if (wc.rig.tailPivot) wc.rig.tailPivot.rotation.y = Math.sin(ph * 0.85) * 0.24;
-        if (wc.jumpT > 0) wc.jumpT = Math.max(0, wc.jumpT - dt * 1.6);
+      // 6 Slotlu 3D Klinik Dekorasyon Animasyonları (Elastic Bounce 0 -> 1.15 -> 1.0 + yüzen balıklar & ışıklar!)
+      clinicSlotEntries.forEach((se) => {
+        if (se.mixer) se.mixer.update(dt);
+        if (se.popT < 1.0) {
+          se.popT = Math.min(1.0, se.popT + dt * 2.1);
+          const t = se.popT;
+          // 0 -> 1.15 -> 1.0 yaylanma (elastic bounce)
+          let s;
+          if (t < 0.65) {
+            const p = t / 0.65;
+            s = 1.15 * (1 - Math.pow(1 - p, 3));
+          } else {
+            const p = (t - 0.65) / 0.35;
+            s = 1.15 - 0.15 * Math.sin(p * Math.PI * 0.5);
+          }
+          se.root.scale.setScalar(Math.max(0.01, s));
+        } else {
+          se.root.scale.setScalar(1.0);
+        }
+        if (se.animatedParts) {
+          se.animatedParts.forEach((ap) => {
+            if (ap.type === 'fish') {
+              const ang = tAccum * ap.speed;
+              ap.mesh.position.x = Math.cos(ang) * ap.radius;
+              ap.mesh.position.z = Math.sin(ang) * (ap.radius * 0.45);
+              ap.mesh.position.y = ap.centerY + Math.sin(ang * 2) * 0.04;
+              ap.mesh.rotation.y = -ang + Math.PI * 0.5;
+            } else if (ap.type === 'spin') {
+              ap.mesh.rotation.y += dt * ap.speed;
+            } else if (ap.type === 'pulse') {
+              ap.mesh.scale.setScalar(0.85 + Math.sin(tAccum * 3.2 + ap.phase) * 0.22);
+            }
+          });
+        }
+      });
 
-        const blinkCycle = (tAccum * 0.28 + wc.idx * 0.23) % 1.0;
-        const blink = blinkCycle > 0.88 ? Math.sin(((blinkCycle - 0.88) / 0.12) * Math.PI) : 0;
-        wc.rig.eyelids.forEach((lidObj) => {
-          const targetClose = Math.min(1.0, lidObj.baseClose + blink * (1.0 - lidObj.baseClose));
-          lidObj.curClose = (lidObj.curClose === undefined ? targetClose : lidObj.curClose) + (targetClose - (lidObj.curClose === undefined ? targetClose : lidObj.curClose)) * Math.min(1, dt * 6);
-          lidObj.mesh.rotation.x = -Math.PI * 0.56 + lidObj.curClose * Math.PI * 0.58;
-        });
-        wc.rig.ears.forEach((e, ei) => {
-          const gentleSw = Math.sin(ph * 0.9 + ei * 1.7) * 0.03 * e.side;
-          e.pivot.rotation.z = e.baseZ + gentleSw;
-        });
-        if (wc.lockMesh) {
-          wc.lockMesh.rotation.y = Math.sin(tAccum * 1.2 + wc.idx) * 0.35;
-          wc.lockMesh.position.y = -0.45 + Math.sin(tAccum * 1.8 + wc.idx) * 0.04;
+      waitingCats.forEach((wc) => {
+        const ph = tAccum * 1.15 + wc.idx * 1.1;
+        if (wc.mixer) {
+          // .glb içinde yerleşik Idle animasyonu varsa AnimationMixer ile oynat!
+          wc.mixer.update(dt);
+        }
+        // Nefes alma (scale.y sinüs dalgası) + 200ms tatlı squash & stretch zıplama tepkisi!
+        let sx = 1.0, sy = 1.0 + Math.sin(ph * 1.6) * 0.026, sz = 1.0, jumpY = 0;
+        if (wc.jumpT > 0) {
+          wc.jumpT = Math.max(0, wc.jumpT - dt * 4.5);
+          const jPhase = 1.0 - wc.jumpT;
+          if (jPhase < 0.35) {
+            const sq = Math.sin((jPhase / 0.35) * Math.PI);
+            sx = 1.0 + sq * 0.16;
+            sy = 1.0 - sq * 0.14;
+            sz = 1.0 + sq * 0.16;
+          } else {
+            const arc = Math.sin(((jPhase - 0.35) / 0.65) * Math.PI);
+            sx = 1.0 - arc * 0.08;
+            sy = 1.0 + arc * 0.14;
+            sz = 1.0 - arc * 0.08;
+            jumpY = arc * 0.34;
+          }
+        }
+        wc.slotGroup.scale.set(sx, sy, sz);
+        wc.slotGroup.position.y = wc.baseY + jumpY + Math.sin(ph * 1.6) * 0.012;
+        wc.slotGroup.rotation.y = Math.sin(ph * 0.6) * 0.09;
+
+        // Placeholder rig varsa göz kırpma ve kulak canlılığı devam etsin
+        if (wc.rig) {
+          if (wc.rig.tailPivot) wc.rig.tailPivot.rotation.y = Math.sin(ph * 0.85) * 0.24;
+          const blinkCycle = (tAccum * 0.28 + wc.idx * 0.23) % 1.0;
+          const blink = blinkCycle > 0.88 ? Math.sin(((blinkCycle - 0.88) / 0.12) * Math.PI) : 0;
+          wc.rig.eyelids.forEach((lidObj) => {
+            const targetClose = Math.min(1.0, lidObj.baseClose + blink * (1.0 - lidObj.baseClose));
+            lidObj.curClose = (lidObj.curClose === undefined ? targetClose : lidObj.curClose) + (targetClose - (lidObj.curClose === undefined ? targetClose : lidObj.curClose)) * Math.min(1, dt * 6);
+            lidObj.mesh.rotation.x = -Math.PI * 0.56 + lidObj.curClose * Math.PI * 0.58;
+          });
+          wc.rig.ears.forEach((e, ei) => {
+            const gentleSw = Math.sin(ph * 0.9 + ei * 1.7) * 0.03 * e.side;
+            e.pivot.rotation.z = e.baseZ + gentleSw;
+          });
         }
         if (wc.symPlane) {
-          wc.symPlane.position.y = 0.72 + Math.sin(tAccum * 1.9 + wc.idx) * 0.045;
+          wc.symPlane.position.y = 0.50 + Math.sin(tAccum * 1.9 + wc.idx) * 0.045;
         }
         if (wc.symptomFx) {
           wc.symptomFx.position.y = Math.sin(tAccum * 2.2 + wc.idx) * 0.06;
@@ -2615,6 +2772,19 @@
     skipStep: function () {
       DentalAudio.playPop();
       advanceToNextStep(true);
+    },
+    triggerSlotUpgrade: function (slotId, newLevel) {
+      if (!appState.clinicUpgrades) appState.clinicUpgrades = {};
+      appState.clinicUpgrades[slotId] = newLevel;
+      const slotCfg = (window.CLINIC_UPGRADE_SLOTS || []).find((s) => s.id === slotId);
+      if (slotCfg && slotCfg.cameraFocus) {
+        waitingTargetScrollX = slotCfg.cameraFocus.x;
+        slotFocusY = Math.max(0.10, (slotCfg.cameraFocus.y || 0.28) + 0.55);
+        slotFocusTimer = 1.9;
+      }
+      DentalAudio.playNewToolFanfare();
+      rebuildClinicSlots(slotId);
+      showToast(`✨ ${(slotCfg && slotCfg.title) || 'Klinik'} Lv${newLevel} açıldı! (+%5 Altın Bonusu)`);
     },
     qaJumpTool: function (toolId) {
       const idx = stepQueue.indexOf(toolId);

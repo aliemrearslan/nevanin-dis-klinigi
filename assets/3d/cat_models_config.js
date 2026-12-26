@@ -1,0 +1,108 @@
+// Neva'nın Diş Kliniği — Merkezi 3D .GLB Kedi ve 6 Slotlu Klinik Geliştirme Konfigürasyonu
+// Tüm kedi karakterleri telif güvenli özgün isimlerle ve beklenen .glb dosya adlarıyla tanımlanır.
+window.CAT_MODELS_CONFIG = {
+  cat_boncuk:  { file: 'duman.glb',        name: 'Duman',        targetHeight: 1.45, symptom: 'Kılçık & Tartar' },
+  cat_pamuk:   { file: 'tarcin.glb',       name: 'Tarçın',       targetHeight: 1.45, symptom: 'Çürük Dolgu' },
+  cat_kartopu: { file: 'pamuk.glb',        name: 'Pamuk',        targetHeight: 1.45, symptom: 'Gizli Çürük' },
+  cat_moka:    { file: 'moka.glb',         name: 'Moka',         targetHeight: 1.45, symptom: 'Çarpık Diş' },
+  cat_prenses: { file: 'prenses_pati.glb', name: 'Prenses Pati', targetHeight: 1.45, symptom: 'Hassas Diş Eti' },
+  cat_kral:    { file: 'kral_miyav.glb',   name: 'Kral Miyav',   targetHeight: 1.45, symptom: 'Kraliyet Bakımı' },
+  cat_unicat:  { file: 'yildiz.glb',       name: 'Yıldız',       targetHeight: 1.45, symptom: 'Ferah Sprey' },
+  cat_panda:   { file: 'bambu.glb',        name: 'Bambu',        targetHeight: 1.45, symptom: 'Sallanan Diş' },
+  cat_lion:    { file: 'cesur.glb',        name: 'Cesur',        targetHeight: 1.45, symptom: 'Kırık Diş' },
+  cat_robot:   { file: 'tekno.glb',        name: 'Tekno',        targetHeight: 1.45, symptom: 'Süper Bakım' },
+};
+
+// 6 Sabit 3D Klinik Dekorasyon Slotu — Sabit (x, y, z) konumları, rotasyonları ve hedef yükseklikleri!
+window.CLINIC_UPGRADE_SLOTS = [
+  {
+    id: 'muayene_tezgahi',
+    title: 'Muayene Ünitesi & Minderler',
+    baseName: 'Sade Tezgâh',
+    emoji: '🛋️',
+    position: { x: 2.15, y: -1.42, z: -0.25 },
+    rotationY: 0,
+    targetHeight: 0.45,
+    cameraFocus: { x: 2.15, y: -0.65 },
+    tiers: [
+      { level: 1, name: 'Peluş Minderli', price: 150, file: 'muayene_tezgahi_lv1.glb' },
+      { level: 2, name: 'Ahşap & LED Detaylı', price: 400, file: 'muayene_tezgahi_lv2.glb' },
+      { level: 3, name: 'VIP Altın Detaylı Klinik Ünitesi', price: 900, file: 'muayene_tezgahi_lv3.glb' },
+    ],
+  },
+  {
+    id: 'kose_akvaryum',
+    title: 'Bekleme Köşesi Akvaryumu',
+    baseName: 'Boş Köşe',
+    emoji: '🐠',
+    position: { x: -2.05, y: -2.55, z: -1.35 },
+    rotationY: 0.28,
+    targetHeight: 2.15,
+    cameraFocus: { x: 0.25, y: -0.55 },
+    tiers: [
+      { level: 1, name: 'Küçük Fanus', price: 200, file: 'kose_akvaryum_lv1.glb' },
+      { level: 2, name: 'Işıklı Tropikal Akvaryum', price: 500, file: 'kose_akvaryum_lv2.glb' },
+      { level: 3, name: 'Dev Mercan Akvaryumu', price: 1100, file: 'kose_akvaryum_lv3.glb' },
+    ],
+  },
+  {
+    id: 'bitki_dekor',
+    title: 'Köşe Bitki Alanı',
+    baseName: 'Boş Alan',
+    emoji: '🪴',
+    position: { x: 5.85, y: -2.55, z: -1.65 },
+    rotationY: -0.22,
+    targetHeight: 2.35,
+    cameraFocus: { x: 3.95, y: -0.45 },
+    tiers: [
+      { level: 1, name: 'Küçük Saksı', price: 120, file: 'bitki_dekor_lv1.glb' },
+      { level: 2, name: 'Büyük Monstera Bitkisi', price: 350, file: 'bitki_dekor_lv2.glb' },
+      { level: 3, name: 'Işıklı Botanik Köşesi', price: 750, file: 'bitki_dekor_lv3.glb' },
+    ],
+  },
+  {
+    id: 'duvar_ekipman',
+    title: 'Arka Duvar Ekipmanları',
+    baseName: 'Sade Poster',
+    emoji: '🩻',
+    position: { x: 4.15, y: 1.55, z: -3.82 },
+    rotationY: 0,
+    targetHeight: 1.75,
+    cameraFocus: { x: 3.35, y: 0.55 },
+    tiers: [
+      { level: 1, name: 'Diploma & Ödül Çerçeveleri', price: 180, file: 'duvar_ekipman_lv1.glb' },
+      { level: 2, name: 'Işıklı Dijital Röntgen Panosu', price: 450, file: 'duvar_ekipman_lv2.glb' },
+      { level: 3, name: 'Akıllı Ekran & Modern Klinik Duvarı', price: 1000, file: 'duvar_ekipman_lv3.glb' },
+    ],
+  },
+  {
+    id: 'tavan_aydinlatma',
+    title: 'Üst Stüdyo Aydınlatma',
+    baseName: 'Standart',
+    emoji: '💡',
+    position: { x: 2.15, y: 3.10, z: -0.85 },
+    rotationY: 0,
+    targetHeight: 0.85,
+    cameraFocus: { x: 2.15, y: 0.85 },
+    tiers: [
+      { level: 1, name: 'Modern Yuvarlak LED', price: 160, file: 'tavan_aydinlatma_lv1.glb' },
+      { level: 2, name: 'Sıcak Klinik Avizesi', price: 420, file: 'tavan_aydinlatma_lv2.glb' },
+      { level: 3, name: 'Akıllı Yıldız/Diş Temalı Stüdyo Işığı', price: 850, file: 'tavan_aydinlatma_lv3.glb' },
+    ],
+  },
+  {
+    id: 'oyuncak_standi',
+    title: 'Kedi Ödül & Oyuncak Rafı',
+    baseName: 'Boş Köşe',
+    emoji: '🧶',
+    position: { x: -0.25, y: -2.55, z: -2.55 },
+    rotationY: 0.16,
+    targetHeight: 2.05,
+    cameraFocus: { x: 1.25, y: -0.55 },
+    tiers: [
+      { level: 1, name: 'Küçük Ödül Sepeti', price: 140, file: 'oyuncak_standi_lv1.glb' },
+      { level: 2, name: 'Kedi Tırmalama Kulesi', price: 380, file: 'oyuncak_standi_lv2.glb' },
+      { level: 3, name: 'Lüks Kedi Oyun Parkı', price: 800, file: 'oyuncak_standi_lv3.glb' },
+    ],
+  },
+];

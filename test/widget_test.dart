@@ -17,12 +17,12 @@ void main() {
     await tester.pump();
 
     expect(find.text('PATİ DİŞÇİSİ'), findsOneWidget);
-    expect(find.text('Tom'), findsOneWidget);
-    expect(find.text('Garfield'), findsOneWidget);
-    expect(find.text('Kar Topu'), findsOneWidget);
+    expect(find.text('Duman'), findsOneWidget);
+    expect(find.text('Tarçın'), findsOneWidget);
+    expect(find.text('Pamuk'), findsOneWidget);
 
-    // Kilitli Kar Topu'na dokununca satın alma / kilit açma penceresi açılır
-    await tester.tap(find.text('Kar Topu'));
+    // Kilitli Pamuk'a dokununca satın alma / kilit açma penceresi açılır
+    await tester.tap(find.text('Pamuk'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('ÖZEL KEDİ HASTA'), findsOneWidget);
 

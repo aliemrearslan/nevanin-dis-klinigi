@@ -19,6 +19,7 @@ class LevelCompleteDialog extends StatelessWidget {
   final String? afterPhotoBase64;
   final ClinicRank? clinicRank;
   final int totalStars;
+  final int clinicBonusPercent;
   final String? nextLevelTeaser;
   final VoidCallback onNextLevel;
   final VoidCallback onReplay;
@@ -37,6 +38,7 @@ class LevelCompleteDialog extends StatelessWidget {
     this.afterPhotoBase64,
     this.clinicRank,
     this.totalStars = 0,
+    this.clinicBonusPercent = 0,
     this.nextLevelTeaser,
     required this.onNextLevel,
     required this.onReplay,
@@ -244,6 +246,27 @@ class LevelCompleteDialog extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 6),
+                    if (clinicBonusPercent > 0) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F8F0),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                              color: AppTheme.mintGreen, width: 1.2),
+                        ),
+                        child: Text(
+                          '🏥 +%$clinicBonusPercent Klinik Geliştirme Bonusu dahil!',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF1E9B52),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       level.diagnosisSummary,
                       textAlign: TextAlign.center,

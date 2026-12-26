@@ -6,7 +6,7 @@ const List<LevelConfig> kLevels = [
   // LEVEL 1: Sadece Temizlik & Fırçalama (Dolgu, matkap, tel YOK!)
   LevelConfig(
     levelNumber: 1,
-    title: 'Tom\'un İlk Kontrolü',
+    title: 'Duman\'ın İlk Kontrolü',
     subtitle: 'Sadece kılçıkları al, sarı tartarı temizle, fırçala ve suyla yıka!',
     catId: 'cat_boncuk',
     teethPerRow: 6, // 12 diş
@@ -36,8 +36,8 @@ const List<LevelConfig> kLevels = [
   // LEVEL 2: YENİ! Diş Matkabı + Renkli Dolgu + UV Işık Kurutma
   LevelConfig(
     levelNumber: 2,
-    title: 'Garfield\'ın Şeker Günü',
-    subtitle: 'Lazanya ve şeker çürük yaptı! Matkapla temizle, renkli dolgu yap ve UV ile kurut!',
+    title: 'Tarçın\'ın Şeker Günü',
+    subtitle: 'Tatlı ve şeker çürük yaptı! Matkapla temizle, renkli dolgu yap ve UV ile kurut!',
     catId: 'cat_pamuk',
     teethPerRow: 6, // 12 diş
     enableXray: false,
@@ -66,7 +66,7 @@ const List<LevelConfig> kLevels = [
   // LEVEL 3: YENİ! Canlı 3D Röntgen Ekranı ile Gizli Hasta Dişleri Bulma
   LevelConfig(
     levelNumber: 3,
-    title: 'Kar Topu\'nun Röntgen Sırrı',
+    title: 'Pamuk\'un Röntgen Sırrı',
     subtitle: 'Dondurma gizli çürük yapmış! Röntgen ekranını gezdirip hasta dişleri bul!',
     catId: 'cat_kartopu',
     teethPerRow: 7, // 14 diş
@@ -126,7 +126,7 @@ const List<LevelConfig> kLevels = [
   // LEVEL 5: YENİ! Diş Çekme Pensesi & Yeni 3D İmplant Diş Takma!
   LevelConfig(
     levelNumber: 5,
-    title: 'Minik Panda\'nın Sallanan Dişi',
+    title: 'Bambu\'nun Sallanan Dişi',
     subtitle: 'Sert bambu 2 dişi çürütüp sallamış! Röntgenle gör, penseyle çek ve yeni diş tak!',
     catId: 'cat_panda',
     teethPerRow: 7, // 14 diş
@@ -186,7 +186,7 @@ const List<LevelConfig> kLevels = [
   // LEVEL 7: YENİ! Kırık Diş Onarımı + Çift Çene Tel!
   LevelConfig(
     levelNumber: 7,
-    title: 'Aslan Kral\'ın Kırık Azı Dişi',
+    title: 'Cesur\'un Kırık Azı Dişi',
     subtitle: 'Sert kemik 2 dişi kırmış! Onarım jeliyle kırık dişleri yeniden şekillendir!',
     catId: 'cat_lion',
     teethPerRow: 8, // 16 diş
@@ -216,7 +216,7 @@ const List<LevelConfig> kLevels = [
   // LEVEL 8: YENİ! Ağız Kokusu Bulutları & Naneli Ferahlık Spreyi!
   LevelConfig(
     levelNumber: 8,
-    title: 'Unicat\'ın Sihirli Klinik Günü',
+    title: 'Yıldız\'ın Sihirli Klinik Günü',
     subtitle: 'Şeker bulutları koku yapmış! Naneli ferahlık spreyi, çekim ve kırık onarımı bir arada!',
     catId: 'cat_unicat',
     teethPerRow: 8, // 16 diş
@@ -246,7 +246,7 @@ const List<LevelConfig> kLevels = [
   // LEVEL 9: İleri Seviye Kombinasyon (Robot Miyav)
   LevelConfig(
     levelNumber: 9,
-    title: 'Robot Miyav\'ın Turbo Bakımı',
+    title: 'Tekno\'nun Turbo Bakımı',
     subtitle: '16 dişte hızlı mikroplar, 2 çekim, 2 kırık diş, 6 çarpık diş ve 12 sıralı tel!',
     catId: 'cat_robot',
     teethPerRow: 8, // 16 diş

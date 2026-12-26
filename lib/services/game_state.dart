@@ -5,6 +5,7 @@ import '../data/cats_data.dart';
 import '../data/levels_data.dart';
 import '../data/shop_catalog.dart';
 import '../models/cat_patient.dart';
+import '../models/clinic_upgrade.dart';
 import '../models/dental_models.dart';
 import '../models/shop_item.dart';
 import 'sound_service.dart';
@@ -87,6 +88,14 @@ class GameState extends ChangeNotifier {
   String? _lastDailyRewardDate;
 
   final Map<int, int> _levelStars = {};
+  final Map<String, int> _clinicUpgrades = {
+    'muayene_tezgahi': 0,
+    'kose_akvaryum': 0,
+    'bitki_dekor': 0,
+    'duvar_ekipman': 0,
+    'tavan_aydinlatma': 0,
+    'oyuncak_standi': 0,
+  };
   final List<SmileAlbumEntry> _smileAlbum = [];
   final Set<String> _ownedIds = {
     'cat_pamuk',
@@ -131,6 +140,22 @@ class GameState extends ChangeNotifier {
   int get maxPossibleStars => kLevels.length * 3;
 
   List<SmileAlbumEntry> get smileAlbum => List.unmodifiable(_smileAlbum);
+
+  /// 6 Slotlu 3D Klinik Geliştirme Seviyeleri ve +%5 Altın Gelir Bonusu
+  Map<String, int> get clinicUpgrades => Map.unmodifiable(_clinicUpgrades);
+
+  int clinicUpgradeLevel(String slotId) => _clinicUpgrades[slotId] ?? 0;
+
+  int get totalClinicUpgradeLevels =>
+      _clinicUpgrades.values.fold(0, (sum, lvl) => sum + lvl);
+
+  /// Her açılan klinik yükseltme seviyesi +%5 Altın Bonusu kazandırır
+  int get clinicGoldBonusPercent => totalClinicUpgradeLevels * 5;
+
+  int applyClinicGoldBonus(int baseCoins) {
+    if (clinicGoldBonusPercent <= 0) return baseCoins;
+    return (baseCoins * (1.0 + clinicGoldBonusPercent / 100.0)).round();
+  }
 
   /// Kazanılan yıldızlara göre Klinik Rütbe & Diploma unvanı!
   ClinicRank get clinicRank {
@@ -316,6 +341,14 @@ class GameState extends ChangeNotifier {
             }
           }
         }
+        final upgradesMap = data['clinicUpgrades'] as Map<String, dynamic>?;
+        if (upgradesMap != null) {
+          upgradesMap.forEach((k, v) {
+            if (_clinicUpgrades.containsKey(k) && v is num) {
+              _clinicUpgrades[k] = v.toInt().clamp(0, 3);
+            }
+          });
+        }
       }
     } catch (_) {
       // İlk açılış veya test ortamı — varsayılan değerlerle başla
@@ -347,6 +380,7 @@ class GameState extends ChangeNotifier {
         'levelStars': _levelStars.map((k, v) => MapEntry(k.toString(), v)),
         'ownedIds': _ownedIds.toList(),
         'smileAlbum': _smileAlbum.take(12).map((e) => e.toJson()).toList(),
+        'clinicUpgrades': _clinicUpgrades,
       };
       await prefs.setString(_storageKey, jsonEncode(payload));
     } catch (_) {}
@@ -414,6 +448,34 @@ class GameState extends ChangeNotifier {
     if (_smileAlbum.length > 12) {
       _smileAlbum.removeRange(12, _smileAlbum.length);
     }
+    notifyListeners();
+    await _save();
+  }
+
+  /// 6 Slotlu Klinik Geliştirme: Altın harcayarak slotta bir sonraki seviyeyi açar (+%5 Altın Bonusu)
+  Future<bool> upgradeClinicSlot(String slotId) async {
+    final slot = kClinicUpgradeSlots.firstWhere(
+      (s) => s.id == slotId,
+      orElse: () => kClinicUpgradeSlots.first,
+    );
+    if (slot.id != slotId) return false;
+    final cur = clinicUpgradeLevel(slotId);
+    final next = slot.nextTier(cur);
+    if (next == null) return false;
+    if (_coins < next.coinPrice) return false;
+
+    _coins -= next.coinPrice;
+    _clinicUpgrades[slotId] = next.level;
+    SoundService.instance.playCashRegister();
+    notifyListeners();
+    await _save();
+    return true;
+  }
+
+  /// Ödüllü Video reklam kancası (+100 Altın)
+  Future<void> grantRewardedAdCoins({int amount = 100}) async {
+    _coins += amount;
+    SoundService.instance.playCashRegister();
     notifyListeners();
     await _save();
   }
