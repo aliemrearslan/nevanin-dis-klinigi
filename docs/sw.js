@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neva-dis-klinigi-v4';
+const CACHE_NAME = 'neva-dis-klinigi-v5';
 const ASSETS = [
   './',
   './index.html',

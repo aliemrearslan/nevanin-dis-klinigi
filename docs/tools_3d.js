@@ -79,14 +79,14 @@ window.Tools3D = (function () {
       backRing.rotation.z = Math.PI * 0.5;
       backRing.position.set(1.28, 0, 0);
 
-      // NOKTA ATIŞI 3D SU JETİ: Nozülden (+0.48) çıkıp DOĞRUDAN (0,0,0) HEDEF DİŞE çarpar ve orada sıçrar!
+      // NOKTA ATIŞI 3D SU JETİ: Nozülden (+0.48) çıkıp DOĞRUDAN (0,0,0) HEDEF DİŞE çarpan berrak mavi su akışı!
       const jetGroup = new THREE.Group();
       const jetCore = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.020, 0.048, 0.48, 16, 1, true),
+        new THREE.CylinderGeometry(0.018, 0.042, 0.48, 16, 1, true),
         new THREE.MeshBasicMaterial({
-          color: 0xe8fcff,
+          color: 0x38d9ff,
           transparent: true,
-          opacity: 0.94,
+          opacity: 0.90,
           side: THREE.DoubleSide,
           depthWrite: false,
         })
@@ -95,11 +95,11 @@ window.Tools3D = (function () {
       jetCore.position.set(0.24, 0, 0);
 
       const jetOuter = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.036, 0.105, 0.50, 18, 1, true),
+        new THREE.CylinderGeometry(0.032, 0.095, 0.50, 18, 1, true),
         new THREE.MeshBasicMaterial({
-          color: 0x00c8ff,
+          color: 0x00a8ff,
           transparent: true,
-          opacity: 0.52,
+          opacity: 0.42,
           side: THREE.DoubleSide,
           depthWrite: false,
         })
@@ -107,16 +107,16 @@ window.Tools3D = (function () {
       jetOuter.rotation.z = Math.PI * 0.5;
       jetOuter.position.set(0.24, 0, 0);
 
-      // Tam (0,0,0) diş çarpma noktasında parlayan su sıçrama halkası & merkezi damla!
+      // Tam (0,0,0) diş çarpma noktasında berrak turkuaz su sıçrama halkası (beyaz köpük gibi durmaz!)
       const splashRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.105, 0.024, 10, 22),
-        new THREE.MeshBasicMaterial({ color: 0xb8f7ff, transparent: true, opacity: 0.90 })
+        new THREE.TorusGeometry(0.115, 0.022, 10, 24),
+        new THREE.MeshBasicMaterial({ color: 0x00d2ff, transparent: true, opacity: 0.88 })
       );
       splashRing.position.set(0, 0, 0.02);
 
       const splashCore = new THREE.Mesh(
-        new THREE.SphereGeometry(0.062, 14, 10),
-        new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.85 })
+        new THREE.RingGeometry(0.02, 0.085, 20),
+        new THREE.MeshBasicMaterial({ color: 0x24c6ff, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
       );
       splashCore.position.set(0, 0, 0.02);
 
@@ -338,13 +338,14 @@ window.Tools3D = (function () {
         const isWater = kind === 'water';
         const isBubble = kind === 'bubble';
         const isShard = kind === 'shard';
+        // SU DAMLALARI: Asla beyaz köpük topu gibi görünmez — berrak turkuaz-mavi ince damla şeklinde aşağı akar!
         const mat = isWater
           ? new THREE.MeshPhysicalMaterial({
-              color: i % 2 === 0 ? 0x24c6ff : 0xe0fbff,
-              roughness: 0.04,
+              color: colorHex || (i % 2 === 0 ? 0x00b4ff : 0x26d9ff),
+              roughness: 0.05,
               clearcoat: 1.0,
               transparent: true,
-              opacity: 0.94,
+              opacity: 0.78,
             })
           : isBubble
             ? new THREE.MeshPhysicalMaterial({
@@ -352,22 +353,28 @@ window.Tools3D = (function () {
                 roughness: 0.08,
                 clearcoat: 1.0,
                 transparent: true,
-                opacity: 0.86,
+                opacity: 0.84,
               })
             : new THREE.MeshBasicMaterial({ color: colorHex || 0xffd32a });
 
         const mesh = new THREE.Mesh(isShard ? shardGeo : sphereGeo, mat);
         mesh.position.copy(pos);
-        const s = isWater ? 0.65 + Math.random() * 0.95 : isBubble ? 0.8 + Math.random() * 1.1 : 0.45 + Math.random() * 0.7;
-        mesh.scale.setScalar(s);
+        if (isWater) {
+          // İnce uzun su damlası silueti (beyaz köpük balonu değil, akan su damlası!)
+          const ws = 0.42 + Math.random() * 0.36;
+          mesh.scale.set(ws * 0.62, ws * 1.45, ws * 0.62);
+        } else {
+          const s = isBubble ? 0.72 + Math.random() * 0.85 : 0.45 + Math.random() * 0.65;
+          mesh.scale.setScalar(s);
+        }
 
         let vx, vy, vz, gravity, decay;
         if (isWater) {
-          vx = -1.6 + (Math.random() - 0.5) * 3.4;
-          vy = 0.6 + Math.random() * 2.2;
-          vz = 0.6 + Math.random() * 2.2;
-          gravity = -9.5;
-          decay = 1.85 + Math.random() * 0.8;
+          vx = (Math.random() - 0.5) * 1.4;
+          vy = 0.15 + Math.random() * 0.75;
+          vz = 0.25 + Math.random() * 0.85;
+          gravity = -11.5;
+          decay = 2.2 + Math.random() * 0.8;
         } else if (isBubble) {
           vx = (Math.random() - 0.5) * 1.4;
           vy = 0.8 + Math.random() * 1.5;
