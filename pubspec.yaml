@@ -28,3 +28,5 @@ flutter:
     - assets/3d/vendor/draco/
     - assets/models/cats/
     - assets/models/clinic/
+    - assets/models/tools/
+    - assets/audio/

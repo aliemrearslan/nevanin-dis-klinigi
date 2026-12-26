@@ -483,9 +483,30 @@ window.ModelLoaderService = (function () {
     return buildClinicSlotFallback(slotCfg.id, level);
   }
 
+  // ==================== 3D DİŞÇİ ALETİ .GLB YÜKLEYİCİ + METALİK STİLİZE YEDEK ====================
+  async function loadToolModel(toolId, fallbackBuilder) {
+    const base = getModelsBasePath();
+    const url = `${base}/tools/${toolId}.glb`;
+    const displayPath = `assets/models/tools/${toolId}.glb`;
+    const entry = await loadGltfRaw(url, displayPath);
+    if (entry && entry.scene) {
+      const cloned = entry.scene.clone(true);
+      const norm = normalizeModel(cloned, 0.55);
+      const anchor = new THREE.Object3D();
+      anchor.position.set(1.25, 0, 0);
+      norm.add(anchor);
+      norm.userData.cableAnchor = anchor;
+      norm.scale.setScalar(0.52);
+      return { object: norm, isFallback: false, file: `${toolId}.glb` };
+    }
+    const mesh = typeof fallbackBuilder === 'function' ? fallbackBuilder() : new THREE.Group();
+    return { object: mesh, isFallback: true, file: `${toolId}.glb` };
+  }
+
   return {
     loadCatModel,
     loadClinicSlotModel,
+    loadToolModel,
     normalizeModel,
     applyLockedSilhouette,
   };

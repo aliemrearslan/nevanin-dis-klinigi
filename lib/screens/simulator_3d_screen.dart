@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../data/cats_data.dart';
 import '../data/levels_data.dart';
@@ -316,6 +317,16 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         } else {
           _showUnlockCatDialog(cat);
         }
+      } else if (type == 'haptic') {
+        final style = data['style'] as String?;
+        if (style == 'medium') {
+          HapticFeedback.mediumImpact();
+        } else {
+          HapticFeedback.lightImpact();
+        }
+      } else if (type == 'requestRewardedAd') {
+        final placement = (data['placement'] as String?) ?? 'super_tool';
+        _onRequestRewardedAd(placement);
       } else if (type == 'openShop') {
         _openShop();
       } else if (type == 'selectAccessory') {
@@ -367,6 +378,7 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
     final baseCoins = level.rewardCoins + (stars == 3 ? 40 : 0);
     final bonusPct = widget.gameState.clinicGoldBonusPercent;
     final coinsEarned = widget.gameState.applyClinicGoldBonus(baseCoins);
+    final bonusCoins = coinsEarned - baseCoins;
     final gemsEarned = level.rewardGems + (stars == 3 ? 1 : 0);
 
     await widget.gameState.completeLevel(
@@ -401,6 +413,8 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         level: level,
         cat: cat,
         stars: stars,
+        baseCoins: baseCoins,
+        bonusCoins: bonusCoins,
         coinsEarned: coinsEarned,
         gemsEarned: gemsEarned,
         elapsedSeconds: elapsedSeconds,
@@ -411,6 +425,9 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         totalStars: widget.gameState.totalStars,
         clinicBonusPercent: bonusPct,
         nextLevelTeaser: nextTeaser,
+        onClaim3xReward: () async {
+          await _onRequestRewardedAd('reward_3x', extraCoins: coinsEarned * 2);
+        },
         onNextLevel: () {
           Navigator.of(ctx).pop();
           final nextLvl = kLevels[level.levelNumber];
@@ -426,6 +443,29 @@ class _Simulator3DScreenState extends State<Simulator3DScreen> {
         },
       ),
     );
+  }
+
+  /// Ödüllü Video reklam kancası ('super_tool' | 'reward_3x') — geliştirme/test modunda anında aktifleşir
+  Future<void> _onRequestRewardedAd(String placement, {int extraCoins = 0}) async {
+    if (placement == 'super_tool') {
+      HapticFeedback.mediumImpact();
+      await _controller?.runJavaScript('window.Pati3D && window.Pati3D.activateSuperTool();');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            '⚡ Süper Elmas Alet aktif edildi! 2x temizleme hızı & gökkuşağı parıltılar!',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          backgroundColor: AppTheme.mintGreen,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (placement == 'reward_3x' && extraCoins > 0) {
+      HapticFeedback.mediumImpact();
+      await widget.gameState.grantRewardedAdCoins(amount: extraCoins);
+    }
   }
 
   Uint8List? _decodeImg(String? dataUrl) {

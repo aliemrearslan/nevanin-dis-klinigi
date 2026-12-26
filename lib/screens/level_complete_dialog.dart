@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -6,11 +7,13 @@ import '../models/level_config.dart';
 import '../services/game_state.dart';
 import '../theme/app_theme.dart';
 
-/// Tedavi sonunda gösterilen "Önce / Sonra Gülümseme Karnesi", Klinik Rütbesi & Ödül Kutlaması
-class LevelCompleteDialog extends StatelessWidget {
+/// Tedavi sonunda gösterilen "Önce / Sonra Gülümseme Karnesi", Baz + Klinik Bonusu & 3x Ödüllü Video Ekranı
+class LevelCompleteDialog extends StatefulWidget {
   final LevelConfig level;
   final CatPatient cat;
   final int stars;
+  final int? baseCoins;
+  final int bonusCoins;
   final int coinsEarned;
   final int gemsEarned;
   final int elapsedSeconds;
@@ -21,6 +24,7 @@ class LevelCompleteDialog extends StatelessWidget {
   final int totalStars;
   final int clinicBonusPercent;
   final String? nextLevelTeaser;
+  final Future<void> Function()? onClaim3xReward;
   final VoidCallback onNextLevel;
   final VoidCallback onReplay;
   final VoidCallback onBackToMap;
@@ -30,6 +34,8 @@ class LevelCompleteDialog extends StatelessWidget {
     required this.level,
     required this.cat,
     required this.stars,
+    this.baseCoins,
+    this.bonusCoins = 0,
     required this.coinsEarned,
     required this.gemsEarned,
     required this.elapsedSeconds,
@@ -40,10 +46,35 @@ class LevelCompleteDialog extends StatelessWidget {
     this.totalStars = 0,
     this.clinicBonusPercent = 0,
     this.nextLevelTeaser,
+    this.onClaim3xReward,
     required this.onNextLevel,
     required this.onReplay,
     required this.onBackToMap,
   });
+
+  @override
+  State<LevelCompleteDialog> createState() => _LevelCompleteDialogState();
+}
+
+class _LevelCompleteDialogState extends State<LevelCompleteDialog> {
+  bool _showNormalContinue = false;
+  bool _claimed3x = false;
+  Timer? _delayTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // 1,5 saniye sonra sade "Normal Ödülle Devam Et" butonu belirir
+    _delayTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _showNormalContinue = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _delayTimer?.cancel();
+    super.dispose();
+  }
 
   Uint8List? _decodeDataUrl(String? dataUrl) {
     if (dataUrl == null || dataUrl.isEmpty) return null;
@@ -56,15 +87,26 @@ class LevelCompleteDialog extends StatelessWidget {
     }
   }
 
+  Future<void> _handle3xTap() async {
+    if (_claimed3x || widget.onClaim3xReward == null) return;
+    setState(() {
+      _claimed3x = true;
+      _showNormalContinue = true;
+    });
+    await widget.onClaim3xReward!();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final beforeBytes = _decodeDataUrl(beforePhotoBase64);
-    final afterBytes = _decodeDataUrl(afterPhotoBase64);
+    final beforeBytes = _decodeDataUrl(widget.beforePhotoBase64);
+    final afterBytes = _decodeDataUrl(widget.afterPhotoBase64);
     final hasBeforeAfter = beforeBytes != null && afterBytes != null;
+    final baseCoinsVal = widget.baseCoins ?? (widget.coinsEarned - widget.bonusCoins);
+    final displayedTotalCoins = _claimed3x ? widget.coinsEarned * 3 : widget.coinsEarned;
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
       child: SingleChildScrollView(
         child: Container(
           padding: const EdgeInsets.all(20),
@@ -93,7 +135,7 @@ class LevelCompleteDialog extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  'LEVEL ${level.levelNumber} TAMAMLANDI!',
+                  'LEVEL ${widget.level.levelNumber} TAMAMLANDI!',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -104,7 +146,7 @@ class LevelCompleteDialog extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // ÖNCE / SONRA 3D GÜLÜŞ FOTOĞRAF KARTI (veya klasik portre)
+              // ÖNCE / SONRA 3D GÜLÜŞ FOTOĞRAF KARTI
               if (hasBeforeAfter) ...[
                 Row(
                   children: [
@@ -134,87 +176,73 @@ class LevelCompleteDialog extends StatelessWidget {
                 ),
               ] else ...[
                 Container(
-                  width: 98,
-                  height: 98,
+                  width: 96,
+                  height: 96,
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
                     border: Border.all(color: AppTheme.sunnyYellow, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primaryPink.withValues(alpha: 0.22),
-                        blurRadius: 12,
-                      ),
-                    ],
                   ),
                   child: Image.asset(
-                    cat.imageAsset,
+                    widget.cat.imageAsset,
                     fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
-                    errorBuilder: (_, __, ___) =>
-                        Icon(Icons.pets_rounded, size: 48, color: cat.furPrimary),
+                    errorBuilder: (_, __, ___) => Icon(Icons.pets_rounded,
+                        size: 48, color: widget.cat.furPrimary),
                   ),
                 ),
               ],
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
-                'Harika Dişçi! ${cat.name} Çok Mutlu!',
+                'Harika Dişçi! ${widget.cat.name} Işıl Işıl Gülümsüyor!',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 19,
                   fontWeight: FontWeight.w900,
                   color: AppTheme.deepInk,
                 ),
               ),
-              const SizedBox(height: 8),
-              // 3 Yıldız Göstergesi
+              const SizedBox(height: 6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(3, (i) {
-                  final filled = i < stars;
+                  final filled = i < widget.stars;
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     child: Icon(
                       filled ? Icons.star_rounded : Icons.star_outline_rounded,
-                      size: i == 1 ? 50 : 42,
+                      size: i == 1 ? 48 : 40,
                       color:
                           filled ? AppTheme.sunnyYellow : Colors.grey.shade300,
                     ),
                   );
                 }),
               ),
-              if (clinicRank != null) ...[
-                const SizedBox(height: 8),
+              if (widget.clinicRank != null) ...[
+                const SizedBox(height: 6),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFF5F27CD), Color(0xFF8C52FF)],
                     ),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(clinicRank!.emoji,
-                          style: const TextStyle(fontSize: 18)),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Rütbe: ${clinicRank!.title} ($totalStars ⭐)',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    '${widget.clinicRank!.emoji} Rütbe: ${widget.clinicRank!.title} (${widget.totalStars} ⭐)',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ],
               const SizedBox(height: 10),
-              // Dişçi Karnesi Özeti
+
+              // Ayrı Satırlı Baz Tedavi Ödülü + 6 Slotlu Klinik Bonusu (+%X) Özeti
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -225,63 +253,48 @@ class LevelCompleteDialog extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
+                    _RewardLine(
+                      label: '🦷 Baz Tedavi Ödülü',
+                      value: '+$baseCoinsVal Altın',
+                      valueColor: AppTheme.deepInk,
+                    ),
+                    const SizedBox(height: 4),
+                    _RewardLine(
+                      label: '🏥 Klinik Bonusu (+%${widget.clinicBonusPercent})',
+                      value: '+${widget.bonusCoins} Altın',
+                      valueColor: const Color(0xFF1E9B52),
+                    ),
+                    const Divider(height: 14),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _RewardBadge(
-                          icon: Icons.monetization_on_rounded,
-                          color: const Color(0xFFFFB142),
-                          label: '+$coinsEarned Altın',
+                        Text(
+                          _claimed3x ? '🎉 3x TOPLAM ÖDÜL' : '🪙 TOPLAM ÖDÜL',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.deepInk,
+                          ),
                         ),
-                        _RewardBadge(
-                          icon: Icons.diamond_rounded,
-                          color: const Color(0xFF00D2D3),
-                          label: '+$gemsEarned Elmas',
-                        ),
-                        _RewardBadge(
-                          icon: Icons.timer_rounded,
-                          color: AppTheme.berryPurple,
-                          label: '${elapsedSeconds}sn',
+                        Text(
+                          '+$displayedTotalCoins 🪙  •  +${widget.gemsEarned} 💎',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w900,
+                            color: _claimed3x
+                                ? AppTheme.mintGreen
+                                : const Color(0xFFD67822),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    if (clinicBonusPercent > 0) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8F8F0),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                              color: AppTheme.mintGreen, width: 1.2),
-                        ),
-                        child: Text(
-                          '🏥 +%$clinicBonusPercent Klinik Geliştirme Bonusu dahil!',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF1E9B52),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                    ],
-                    Text(
-                      level.diagnosisSummary,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF4E7A85),
-                      ),
-                    ),
-                    if (nextLevelTeaser != null && nextLevelTeaser!.isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                    if (widget.nextLevelTeaser != null &&
+                        widget.nextLevelTeaser!.isNotEmpty) ...[
+                      const SizedBox(height: 8),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
+                            horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFFF8E1),
                           borderRadius: BorderRadius.circular(12),
@@ -289,10 +302,10 @@ class LevelCompleteDialog extends StatelessWidget {
                               color: AppTheme.sunnyYellow, width: 1.5),
                         ),
                         child: Text(
-                          'Sonraki Bölümde: $nextLevelTeaser',
+                          'Sonraki Bölüm: ${widget.nextLevelTeaser}',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w900,
                             color: Color(0xFF8B5E00),
                           ),
@@ -302,85 +315,166 @@ class LevelCompleteDialog extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              if (hasNextLevel)
+              const SizedBox(height: 12),
+
+              // ANA BUTON: "3x Altın Al (Video İzle)" Ödüllü Video Kancası!
+              if (widget.onClaim3xReward != null && !_claimed3x)
                 SizedBox(
                   width: double.infinity,
                   child: JuicyButton(
-                    color: AppTheme.mintGreen,
-                    shadowColor: const Color(0xFF1E9B52),
-                    onTap: onNextLevel,
-                    child: const Row(
+                    color: const Color(0xFFFF9F43),
+                    shadowColor: const Color(0xFFD67822),
+                    onTap: _handle3xTap,
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const Text('🎬', style: TextStyle(fontSize: 18)),
+                        const SizedBox(width: 8),
                         Text(
-                          'Sonraki Levele Geç',
-                          style: TextStyle(
+                          '3x Altın Al (+${widget.coinsEarned * 3} 🪙 Video İzle)',
+                          style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 16.5,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded, color: Colors.white),
                       ],
                     ),
                   ),
                 ),
+
+              if (_claimed3x)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8F8F0),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.mintGreen, width: 2),
+                  ),
+                  child: Text(
+                    '🎉 Harika! +${widget.coinsEarned * 2} Ekstra Altın hesabına eklendi!',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF1E9B52),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: JuicyButton(
-                      color: AppTheme.primaryOrange,
-                      shadowColor: const Color(0xFFD67822),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      onTap: onReplay,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+
+              // 1,5 SANİYE SONRA BELİREN SADE "Normal Ödülle Devam Et" + Navigasyon!
+              AnimatedOpacity(
+                opacity: _showNormalContinue ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 350),
+                child: IgnorePointer(
+                  ignoring: !_showNormalContinue,
+                  child: Column(
+                    children: [
+                      if (widget.hasNextLevel)
+                        SizedBox(
+                          width: double.infinity,
+                          child: TextButton(
+                            onPressed: widget.onNextLevel,
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              backgroundColor: _claimed3x
+                                  ? AppTheme.mintGreen
+                                  : Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(
+                                  color: _claimed3x
+                                      ? AppTheme.mintGreen
+                                      : Colors.grey.shade300,
+                                  width: 1.8,
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              _claimed3x
+                                  ? 'Sonraki Levele Geç →'
+                                  : 'Normal Ödülle Devam Et →',
+                              style: TextStyle(
+                                color: _claimed3x
+                                    ? Colors.white
+                                    : const Color(0xFF5D577A),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      Row(
                         children: [
-                          Icon(Icons.replay_rounded,
-                              color: Colors.white, size: 20),
-                          SizedBox(width: 6),
-                          Text(
-                            'Tekrar',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900),
+                          Expanded(
+                            child: TextButton.icon(
+                              onPressed: widget.onReplay,
+                              icon: const Icon(Icons.replay_rounded, size: 18),
+                              label: const Text('Tekrar',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w900)),
+                            ),
+                          ),
+                          Expanded(
+                            child: TextButton.icon(
+                              onPressed: widget.onBackToMap,
+                              icon: const Icon(Icons.pets_rounded, size: 18),
+                              label: const Text('Bekleme',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w900)),
+                            ),
                           ),
                         ],
                       ),
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: JuicyButton(
-                      color: AppTheme.berryPurple,
-                      shadowColor: const Color(0xFF6533CC),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      onTap: onBackToMap,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.pets_rounded,
-                              color: Colors.white, size: 20),
-                          SizedBox(width: 6),
-                          Text(
-                            'Bekleme',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RewardLine extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  const _RewardLine({
+    required this.label,
+    required this.value,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF5D577A),
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w900,
+            color: valueColor,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -435,37 +529,6 @@ class _PhotoCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _RewardBadge extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-
-  const _RewardBadge({
-    required this.icon,
-    required this.color,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color, size: 24),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
-            color: AppTheme.deepInk,
-          ),
-        ),
-      ],
     );
   }
 }

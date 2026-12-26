@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neva-dis-klinigi-v7';
+const CACHE_NAME = 'neva-dis-klinigi-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './vendor/DRACOLoader.js',
   './vendor/RoomEnvironment.js',
   './audio_3d.js',
+  './feedback_manager.js',
   './cat_models_config.js',
   './cat_models_3d.js',
   './model_loader_service.js',

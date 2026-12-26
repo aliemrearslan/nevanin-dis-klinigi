@@ -624,6 +624,12 @@
           } else {
             openUnlockCat(cat);
           }
+        } else if (msg.type === 'haptic') {
+          try { if (navigator && navigator.vibrate) navigator.vibrate(msg.style === 'medium' ? 26 : 10); } catch (_) {}
+        } else if (msg.type === 'requestRewardedAd') {
+          if (msg.placement === 'super_tool' && window.Pati3D && window.Pati3D.activateSuperTool) {
+            window.Pati3D.activateSuperTool();
+          }
         } else if (msg.type === 'openShop') {
           openShop();
         } else if (msg.type === 'selectAccessory') {
@@ -641,6 +647,7 @@
           const baseCoins = activeLevel.rewardCoins + (stars === 3 ? 40 : 0);
           const bonusPct = clinicBonusPercent();
           const cEarn = Math.round(baseCoins * (1 + bonusPct / 100));
+          const bonusCoins = cEarn - baseCoins;
           const gEarn = activeLevel.rewardGems + (stars === 3 ? 1 : 0);
           state.coins += cEarn; state.gems += gEarn;
           if (activeLevel.levelNumber >= state.highestUnlockedLevel && activeLevel.levelNumber < LEVELS.length) {
@@ -657,11 +664,12 @@
           });
           if (state.smileAlbum.length > 10) state.smileAlbum.length = 10;
           saveState();
+          renderHud();
           const rank = getClinicRank();
           const nextTeaser = activeLevel.levelNumber < LEVELS.length ? LEVELS[activeLevel.levelNumber].unlockNote : '';
           openModal(`
             <div style="text-align:center">
-              <div style="font-size:38px">${'⭐'.repeat(stars)}</div>
+              <div style="font-size:36px">${'⭐'.repeat(stars)}</div>
               <h2 style="margin:4px 0;color:#2ed573">Harika Tedavi!</h2>
               <div style="display:inline-block;background:#8c52ff;color:#fff;font-size:12px;font-weight:900;padding:4px 12px;border-radius:14px;margin-bottom:8px">${rank.emoji} ${rank.title} (${totalStars()} ⭐)</div>
               ${msg.beforePhoto && msg.afterPhoto ? `
@@ -671,13 +679,35 @@
                   <div style="flex:1"><img src="${msg.afterPhoto}" style="width:100%;border-radius:12px;border:2.5px solid #2ed573"/><div style="font-size:10px;font-weight:900;color:#2ed573">SONRA ✨</div></div>
                 </div>
               ` : `<p style="font-weight:800;color:#555">${activeCat.name} ışıl ışıl gülümsüyor!</p>`}
-              <div style="font-size:16px;font-weight:900;margin:8px 0">🪙 +${cEarn} Altın &nbsp; 💎 +${gEarn} Elmas</div>
-              ${bonusPct > 0 ? `<div style="background:#e8f8f0;border:1.5px solid #2ed573;border-radius:10px;padding:4px 8px;font-size:11px;font-weight:900;color:#1e9b52;margin-bottom:6px">🏥 +%${bonusPct} Klinik Geliştirme Bonusu dahil!</div>` : ''}
-              ${nextTeaser ? `<div style="background:#fff8e1;border:1.5px solid #ffd32a;border-radius:12px;padding:6px 10px;font-size:11.5px;font-weight:900;color:#8b5e00;margin-bottom:8px">Sonraki Bölüm: ${nextTeaser}</div>` : ''}
-              ${activeLevel.levelNumber < LEVELS.length ? `<button id="fc-next" class="m-btn" style="background:#2ed573">Sonraki Level ▶</button>` : ''}
-              <button id="fc-home" class="m-btn" style="background:#5d78ff">Bekleme Salonuna Dön</button>
+              <div style="background:#fff;border-radius:16px;padding:10px 12px;margin:8px 0;border:2px solid #eee;font-size:12.5px;text-align:left">
+                <div style="display:flex;justify-content:space-between;font-weight:800;color:#555"><span>🦷 Baz Tedavi Ödülü</span><span>+${baseCoins} Altın</span></div>
+                <div style="display:flex;justify-content:space-between;font-weight:900;color:#1e9b52;margin-top:4px"><span>🏥 Klinik Bonusu (+%${bonusPct})</span><span>+${bonusCoins} Altın</span></div>
+                <div style="border-top:1px solid #eee;margin:6px 0"></div>
+                <div style="display:flex;justify-content:space-between;font-weight:900;font-size:14px;color:#2d2a4a"><span id="fc-tot-lbl">🪙 TOPLAM</span><span id="fc-tot-val">+${cEarn} 🪙 • +${gEarn} 💎</span></div>
+              </div>
+              ${nextTeaser ? `<div style="background:#fff8e1;border:1.5px solid #ffd32a;border-radius:12px;padding:6px 10px;font-size:11px;font-weight:900;color:#8b5e00;margin-bottom:8px">Sonraki Bölüm: ${nextTeaser}</div>` : ''}
+              <button id="fc-3x" class="m-btn" style="background:#ff9f43">🎬 3x Altın Al (+${cEarn * 3} 🪙 Video İzle)</button>
+              <div id="fc-normal-wrap" style="opacity:0;pointer-events:none;transition:opacity 0.35s ease;margin-top:8px">
+                ${activeLevel.levelNumber < LEVELS.length ? `<button id="fc-next" class="m-btn" style="background:#fff;color:#5d577a;border:2px solid #ddd;box-shadow:none">Normal Ödülle Devam Et →</button>` : ''}
+                <button id="fc-home" class="m-btn" style="background:#5d78ff">Bekleme Salonuna Dön</button>
+              </div>
             </div>
           `);
+          setTimeout(() => {
+            const nw = document.getElementById('fc-normal-wrap');
+            if (nw) { nw.style.opacity = '1'; nw.style.pointerEvents = 'auto'; }
+          }, 1500);
+          const b3x = document.getElementById('fc-3x');
+          if (b3x) b3x.onclick = () => {
+            b3x.disabled = true;
+            state.coins += cEarn * 2; saveState(); renderHud();
+            b3x.textContent = `🎉 +${cEarn * 2} Ekstra Altın Eklendi!`;
+            b3x.style.background = '#2ed573';
+            const tv = document.getElementById('fc-tot-val');
+            if (tv) tv.textContent = `+${cEarn * 3} 🪙 • +${gEarn} 💎`;
+            const nw = document.getElementById('fc-normal-wrap');
+            if (nw) { nw.style.opacity = '1'; nw.style.pointerEvents = 'auto'; }
+          };
           const nb = document.getElementById('fc-next');
           if (nb) nb.onclick = () => { closeModal(); const nl = LEVELS[activeLevel.levelNumber]; startClinic(nl, CATS.find((c) => c.id === nl.catId) || CATS[0]); };
           document.getElementById('fc-home').onclick = () => { closeModal(); inClinic = false; window.Pati3D.goWaiting(); renderHud(); };

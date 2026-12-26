@@ -697,15 +697,15 @@ window.CatModels3D = (function () {
       ? new THREE.MeshStandardMaterial({ color: cat.furSecondary, bumpMap: furBump, bumpScale: 0.0045, roughness: 0.92 })
       : furMat;
 
-    // Gerçekçi koyu-pastel doğal ıslak mukoza & diş eti (parlak neon değil!)
+    // Canlı, hafif ıslak organik diş eti & dil dokusu (clearcoat: 0.75, clearcoatRoughness: 0.25, sıcak pembe #F28BA8)
     const mucosaBump = createMucosaBumpTexture();
     const pinkGumMat = new THREE.MeshPhysicalMaterial({
-      color: 0xa64e62,
+      color: 0xf28ba8,
       bumpMap: mucosaBump,
       bumpScale: 0.0025,
-      roughness: 0.36,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.28,
+      roughness: 0.28,
+      clearcoat: 0.75,
+      clearcoatRoughness: 0.25,
     });
 
     // 1. GÖVDE, PASTEL HASTA ÖNLÜĞÜ & SALLANAN 3D KUYRUK
@@ -930,9 +930,10 @@ window.CatModels3D = (function () {
       headGroup.add(bowGrp);
     }
 
-    // 4. CANLI 3D GÖZLER + GÖZ KAPAKLARI (Büyük, net, canlı göz kırpan ve aleti belirgin takip eden gözler!)
+    // 4. CANLI 3D GÖZLER + GÖZ KAPAKLARI + MUTLU GÜLEN (^^) GÖZ KAVİSLERİ!
     const eyes = [];
     const eyelids = [];
+    const happyEyeArcs = [];
     const baseLidClose = isGarfield ? 0.20 : 0.06;
     [{ side: -1, color: cat.leftEyeColor }, { side: 1, color: cat.rightEyeColor }].forEach(({ side, color }) => {
       const socketPos = new THREE.Vector3(side * 0.44, withTeeth ? 0.40 : 0.34, 0.90);
@@ -954,13 +955,22 @@ window.CatModels3D = (function () {
 
       const lidPivot = new THREE.Group();
       lidPivot.position.copy(socketPos);
-      // Üst göz kapağı (tam kapanıp açılabilen doğal 3D göz kapağı!)
       const lidGeo = new THREE.SphereGeometry(eyeR + 0.020, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62);
       const lid = new THREE.Mesh(lidGeo, furMat);
       lid.rotation.x = -Math.PI * 0.56 + baseLidClose * Math.PI * 0.56;
       lidPivot.add(lid);
       headGroup.add(lidPivot);
       eyelids.push({ mesh: lid, baseClose: baseLidClose });
+
+      // Diş %100 temizlendiğinde gözlerin üstünde beliren sevimli mutlu ^^ kavisleri!
+      const happyArc = new THREE.Mesh(
+        new THREE.TorusGeometry(0.18, 0.032, 10, 22, Math.PI),
+        new THREE.MeshBasicMaterial({ color: 0x2a1b2e })
+      );
+      happyArc.position.set(socketPos.x, socketPos.y - 0.02, socketPos.z + eyeR + 0.045);
+      happyArc.visible = false;
+      headGroup.add(happyArc);
+      happyEyeArcs.push(happyArc);
     });
 
     // 5. DOĞAL SATEN 3D BURUN & ZARİF BIYIKLAR (Aşırı parlamayan yumuşak ton!)
@@ -1120,11 +1130,12 @@ window.CatModels3D = (function () {
       tongueMesh = new THREE.Mesh(
         createGroovedTongueGeometry(),
         new THREE.MeshPhysicalMaterial({
-          color: 0xb04862,
+          color: 0xf28ba8,
           bumpMap: mucosaBump,
           bumpScale: 0.0045,
-          roughness: 0.28,
-          clearcoat: 0.62,
+          roughness: 0.24,
+          clearcoat: 0.75,
+          clearcoatRoughness: 0.25,
         })
       );
       tongueMesh.scale.set(0.84, 0.66, 0.78);
@@ -1169,11 +1180,11 @@ window.CatModels3D = (function () {
           const toothMat = new THREE.MeshPhysicalMaterial({
             map: enamelTex.map,
             bumpMap: enamelTex.bumpMap,
-            bumpScale: 0.0025,
-            color: 0xe6d49c,
-            roughness: 0.64,
-            clearcoat: 0.14,
-            clearcoatRoughness: 0.46,
+            bumpScale: 0.0022,
+            color: 0xece2c6,
+            roughness: 0.42,
+            clearcoat: 0.48,
+            clearcoatRoughness: 0.22,
           });
 
           const toothGroup = new THREE.Group();
@@ -1388,6 +1399,32 @@ window.CatModels3D = (function () {
           orderRing.visible = false;
           toothGroup.add(orderRing);
 
+          // %100 temizlenen dişin üzerinden geçen çapraz ışık parlaması (Shine Sweep!)
+          const shineMat = new THREE.MeshBasicMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+          });
+          const shineMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.26), shineMat);
+          shineMesh.rotation.z = -0.58;
+          shineMesh.position.set(-0.10, 0, 0.128 + zOff);
+          shineMesh.visible = false;
+          toothGroup.add(shineMesh);
+
+          // Sallanan diş çekiminde sağa-sola salladıkça dolan dairesel gevşeme halkası!
+          const loosenRingMat = new THREE.MeshBasicMaterial({
+            color: 0xffd32a,
+            transparent: true,
+            opacity: 0.92,
+            side: THREE.DoubleSide,
+          });
+          const loosenRing = new THREE.Mesh(new THREE.RingGeometry(0.095, 0.122, 24, 1, 0, 0.01), loosenRingMat);
+          loosenRing.position.set(0, 0, 0.126 + zOff);
+          loosenRing.visible = false;
+          toothGroup.add(loosenRing);
+
           if (isUpper) upperJawGroup.add(toothGroup);
           else lowerJawPivot.add(toothGroup);
 
@@ -1432,6 +1469,12 @@ window.CatModels3D = (function () {
             bracketHolder,
             stickerHolder,
             orderRing,
+            shineMesh,
+            shineMat,
+            shineT: 0,
+            loosenRing,
+            loosenRingMat,
+            implantPopT: 0,
           });
         });
       }
@@ -1446,6 +1489,7 @@ window.CatModels3D = (function () {
       ears,
       eyes,
       eyelids,
+      happyEyeArcs,
       upperJawGroup,
       lowerJawPivot,
       tongueMesh,

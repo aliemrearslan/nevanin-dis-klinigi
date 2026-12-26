@@ -3,8 +3,8 @@
 window.Tools3D = (function () {
   function buildToolMesh(toolId, opts) {
     const grp = new THREE.Group();
-    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeaf2fa, metalness: 0.92, roughness: 0.14 });
-    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x5c6b7a, metalness: 0.82, roughness: 0.25 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf0f6fc, metalness: 0.85, roughness: 0.20 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x627385, metalness: 0.85, roughness: 0.20 });
 
     // Tüm aletlerin çalışma ucu (0, 0, 0) noktasındadır; gövde SAĞA (+X) doğru uzanır,
     // arka ucundaki cableAnchor noktasından esnek 3D kırmızı dişçi kablosu bağlanır!
